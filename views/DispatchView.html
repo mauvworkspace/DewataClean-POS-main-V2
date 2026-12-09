@@ -13,7 +13,7 @@
     .dsp-fee{margin-left:auto;font-weight:800;color:#17683f}
     .dsp-card .ln{margin:3px 0;font-size:14px;word-break:break-word}.dsp-card .mut{color:#6b6880;font-size:13px}
     .dsp-card a{color:#3b2f63;font-weight:600}
-    .dsp-tabs{display:flex;gap:6px;margin:10px 0}.dsp-tabs button{flex:1;margin:0;padding:10px 4px;font-size:14px}
+    .dsp-tabs{display:flex;gap:6px;margin:10px 0}.dsp-tabs button{flex:1;margin:0;padding:10px 2px;font-size:13px;white-space:nowrap}
     .dsp-tabs button.act{background:#3b2f63;color:#fff}
     .dsp-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.dsp-row select,.dsp-row input{flex:1 1 140px;min-width:0;margin:0}
     .dsp-row button{margin:0;flex:none;width:auto;padding:8px 14px}
@@ -305,7 +305,7 @@ dcModule('DispatchView', function () {
   }
 
   // ---------- menu utama: saklar owner + tombol Dispatch ----------
-  var hs = mk('div'); hs.id = 'homeDspSw'; $('v-home').insertBefore(hs, $('btnUsers'));
+  var hs = mk('div'); hs.id = 'homeDspSw'; var hint = $('v-home').querySelector('.hint'); $('v-home').insertBefore(hs, hint ? hint.nextSibling : $('btnUsers'));
   var bDsp = mk('button', '', 'Dispatch Kurir'); bDsp.classList.add('hidden'); $('v-home').insertBefore(bDsp, $('btnUsers'));
   bDsp.onclick = function () { DC.openDispatch(); };
   var HS = { alerts: 0 };

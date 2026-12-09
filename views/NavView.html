@@ -2,8 +2,8 @@
 dcModule('NavView', function () {
   var DC = window.DC = window.DC || {};
   var css = document.createElement('style');
-  css.textContent = '#dcHam{position:fixed;z-index:60;width:44px;height:44px;border-radius:14px;border:1px solid #d9d4ea;background:#fff;box-shadow:0 4px 14px rgba(59,47,99,.18);padding:0;margin:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}'
-    + '#dcHam i{display:block;width:20px;height:3px;border-radius:3px;background:#3b2f63}#dcHam .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#d9534f;color:#fff;font:700 11px/20px sans-serif;text-align:center;padding:0 5px}'
+  css.textContent = '#dcHam{position:relative;order:-2;flex:none;width:40px;height:40px;border-radius:12px;border:0;background:var(--brand3,#ece6f7);box-shadow:none;padding:0;margin:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}'
+    + '#dcHam i{display:block;width:18px;height:2.5px;border-radius:3px;background:#3b2f63}#dcHam .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#d9534f;color:#fff;font:700 11px/20px sans-serif;text-align:center;padding:0 5px}'
     + '#dcNavOv{position:fixed;inset:0;background:rgba(30,24,50,.45);z-index:300;display:none}#dcNavOv.on{display:block}'
     + '#dcNav{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);background:#fff;z-index:301;transform:translateX(-105%);transition:transform .22s ease;padding:18px 14px;overflow:auto;box-shadow:6px 0 28px rgba(30,24,50,.3)}#dcNav.on{transform:none}'
     + '#dcNav h3{margin:2px 0 2px;font-size:17px;color:#3b2f63}#dcNav .who{color:#6b6880;font-size:13px;margin-bottom:12px}'
@@ -14,15 +14,10 @@ dcModule('NavView', function () {
   var ham = mk('button'); ham.id = 'dcHam'; ham.type = 'button'; ham.setAttribute('aria-label', 'Menu cepat'); ham.className = 'hidden';
   ham.appendChild(mk('i')); ham.appendChild(mk('i')); ham.appendChild(mk('i'));
   var ov = mk('div'); ov.id = 'dcNavOv'; var nav = mk('div'); nav.id = 'dcNav';
-  document.body.appendChild(ham); document.body.appendChild(ov); document.body.appendChild(nav);
+  var brand = document.querySelector('.brand'); (brand || document.body).insertBefore(ham, brand ? brand.firstChild : null); document.body.appendChild(ov); document.body.appendChild(nav);
   var info = { enabled: false, alerts: 0 };
   function role() { return state.user && state.user.role; }
-  function place() {
-    var w = document.getElementById('dcWrap'); if (!w) return;
-    var r = w.getBoundingClientRect();
-    if (r.left >= 64) { ham.style.left = (r.left - 56) + 'px'; ham.style.right = 'auto'; ham.style.top = '16px'; }
-    else { ham.style.left = 'auto'; ham.style.right = '12px'; ham.style.top = '10px'; }
-  }
+  function place() {}
   function paintHam() {
     var vis = !!state.user && $('v-login').classList.contains('hidden') && $('loading').classList.contains('hidden');
     ham.classList.toggle('hidden', !vis); place();

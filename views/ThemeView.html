@@ -1,0 +1,85 @@
+<style id="dcTheme">
+/* ===== Tampilan rapi (V2) — hanya mengatur tata letak; bisa dilepas dengan menghapus ThemeView dari daftar ===== */
+:root { --r-lg:18px; --r-md:12px; --sh:0 1px 2px rgba(59,47,99,.06), 0 6px 20px rgba(59,47,99,.06); }
+body { background:#f7f4fb; }
+.wrap { padding-top:12px; }
+/* bilah atas ramping: ☰ · logo · peran */
+.brand { position:sticky; top:8px; z-index:35; gap:10px; padding:8px 12px; margin-bottom:12px; border-radius:var(--r-lg); border-bottom:3px solid var(--accent); box-shadow:var(--sh); }
+.brand img { height:34px; }
+.brand > div { margin-left:auto; display:flex; align-items:center; gap:10px; min-width:0; }
+.brand > div > p { order:-1; margin:0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.brand > div > h1 { display:none; }
+.brand .rolebadge { margin:0; }
+@media (max-width:640px) { .brand > div > p { display:none; } .wrap { padding-left:10px; padding-right:10px; } .card { padding:16px 14px; border-radius:var(--r-lg); } }
+.card { box-shadow:var(--sh); }
+/* halaman Pesanan: judul + satu tombol utama */
+#btnOdMenu { display:none !important; }
+#v-ord > .bar { margin-bottom:10px; }
+#v-ord > .bar h2 { font-size:22px; }
+#v-ord > .bar .acts button.cta { padding:10px 18px; font-size:15px; }
+/* rentang tanggal: chip rapat */
+#v-ord .rngbar { margin-bottom:10px; }
+#v-ord .rngbar button { font-size:13px; padding:7px 13px; }
+.topbar.empty { height:0; margin:0; }
+@media (max-width:640px) {
+  #v-ord .rngbar .rdates { flex:1 1 100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #v-ord .rngbar .rdates .muted { display:none; }
+  #v-ord .rngbar .rdates input[type=date] { max-width:none; width:100%; font-size:14px; padding:10px 8px; }
+  #v-ord .rngbar .rdates button { grid-column:1 / -1; }
+  #odFloat { left:12px; transform:none; max-width:calc(100vw - 84px); bottom:54px; }
+}
+#v-home .t-usr { grid-column:1 / -1; flex-direction:row; align-items:center; min-height:84px; }
+#homeDspSw { grid-column:1 / -1; }
+#homeDspSw .dsp-sw { margin:0; }
+/* kartu ringkasan: baris geser di HP, tiga kolom di layar lebar */
+@media (max-width:640px) {
+  #odCards { display:flex; overflow-x:auto; gap:8px; margin:0 -14px 10px; padding:2px 14px 6px; scroll-snap-type:x proximity; scrollbar-width:none; }
+  #odCards::-webkit-scrollbar { display:none; }
+  #odCards .sc { flex:0 0 auto; min-width:150px; scroll-snap-align:start; grid-column:auto !important; }
+  #odCards .sc .v { font-size:17px; }
+}
+#odCards .sc, #odPmCards .sc { border-radius:var(--r-md); }
+/* rincian pembayaran, ekspor, alat owner: dilipat */
+#v-ord .mtog { display:flex; align-items:center; justify-content:space-between; width:100%; margin:0 0 10px; padding:10px 14px; font-size:14px; font-weight:600; background:#fff; color:var(--brand); border:1.5px dashed var(--line2); border-radius:var(--r-md); box-shadow:none; }
+#v-ord .mtog::after { content:'▾'; transition:transform .2s; }
+#v-ord.more .mtog::after { transform:rotate(180deg); }
+#v-ord:not(.more) #odPm, #v-ord:not(.more) #odExportBox, #v-ord:not(.more) #odOwnerTools { display:none !important; }
+#v-ord #odExportBox { margin-bottom:10px; }
+/* cari + saring + urutkan satu baris */
+#v-ord .fgrid { grid-template-columns:minmax(0,1fr) auto auto; gap:8px; margin-bottom:6px; }
+#v-ord .fgrid select { width:auto; max-width:200px; }
+#v-ord .fgrid input { padding:11px 14px; }
+@media (max-width:640px) {
+  #v-ord .fgrid { grid-template-columns:1fr 1fr; }
+  #v-ord .fgrid input { grid-column:1 / -1; }
+  #v-ord .fgrid select { max-width:none; width:100%; font-size:14px; padding:10px 12px; }
+}
+/* daftar pesanan: lebih lega */
+#v-ord .odrow { box-shadow:var(--sh); border-radius:var(--r-lg); }
+/* peringatan terlambat: pil di tengah bawah, tidak menutup jam */
+#odFloat { left:50%; right:auto; transform:translateX(-50%); width:max-content; max-width:min(560px, calc(100vw - 24px)); bottom:52px; padding:9px 16px; font-size:13px; border-radius:999px; }
+@media (min-width:641px) { #odFloat { bottom:16px; } }
+/* jam: lebih kecil, tidak mencolok */
+#clk div { box-shadow:0 2px 8px rgba(57,48,99,.2); }
+@media (min-width:641px) { #clk span { font-size:16px; } #clk div { padding:5px 9px 5px 7px; } }
+/* tombol AI tidak menutup kartu di HP */
+@media (max-width:640px) { #dcAiFab { width:50px; height:50px; font-size:22px; bottom:56px; right:12px; } }
+/* fokus terlihat */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid rgba(123,107,176,.55); outline-offset:2px; }
+</style>
+<script>
+dcModule('ThemeView', function () {
+  var v = document.getElementById('v-ord'); if (!v) return;
+  // fgrid: pindahkan urutan ke baris yang sama
+  var fg = v.querySelector('.fgrid'), srt = document.getElementById('odSort');
+  if (fg && srt) { srt.style.marginTop = '0'; fg.appendChild(srt); }
+  // tombol lipat
+  var pm = document.getElementById('odPm');
+  if (pm) {
+    var t = mk('button', 'mtog', 'Rincian pembayaran, ekspor & alat'); t.type = 'button';
+    pm.parentNode.insertBefore(t, pm);
+    try { if (localStorage.getItem('dc_more') === '1') v.classList.add('more'); } catch (e) {}
+    t.onclick = function () { v.classList.toggle('more'); try { localStorage.setItem('dc_more', v.classList.contains('more') ? '1' : '0'); } catch (e) {} };
+  }
+});
+</script>
