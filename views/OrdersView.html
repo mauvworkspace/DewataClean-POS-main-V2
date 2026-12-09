@@ -3,6 +3,8 @@
   .wacopy { background:none; border:0; padding:2px 0; margin:0; font:inherit; font-weight:700; color:var(--brand); cursor:pointer; text-align:left; width:auto; box-shadow:none; }
   .wacopy:hover { opacity:.75; } .wacopy:active { transform:scale(.97); }
   #dcToast { position:fixed; left:50%; bottom:88px; transform:translate(-50%, 14px); background:#2f2750; color:#fff; padding:10px 18px; border-radius:999px; font-weight:700; font-size:14px; box-shadow:0 8px 22px rgba(47,39,80,.4); opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:200; }
+  #dcUndo { position:fixed; left:50%; bottom:88px; transform:translateX(-50%); background:#2f2750; color:#fff; padding:8px 8px 8px 18px; border-radius:999px; font-weight:700; font-size:14px; box-shadow:0 8px 22px rgba(47,39,80,.4); z-index:210; display:flex; gap:12px; align-items:center; max-width:94vw; }
+  #dcUndo button { margin:0; width:auto; padding:8px 16px; border-radius:999px; background:#fbdc8a; color:#3b2f63; font-weight:800; }
   #dcToast.show { opacity:1; transform:translate(-50%, 0); }
 
   .cards { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:12px; }
@@ -267,6 +269,16 @@ dcModule('OrdersView', function () {
     if (!t) { t = document.createElement('div'); t.id = 'dcToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
     t.textContent = msg; t.classList.add('show');
     clearTimeout(DC._tt); DC._tt = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  };
+  // Pemberitahuan dengan tombol Batalkan (undo) selama beberapa detik.
+  DC.undoToast = function (msg, run) {
+    var old = document.getElementById('dcUndo'); if (old) old.remove();
+    var t = document.createElement('div'); t.id = 'dcUndo'; t.setAttribute('role', 'status');
+    var sp = document.createElement('span'); sp.textContent = msg;
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '↩ Batalkan';
+    t.appendChild(sp); t.appendChild(b); document.body.appendChild(t);
+    var tm = setTimeout(function () { t.remove(); }, 12000);
+    b.onclick = async function () { clearTimeout(tm); b.disabled = true; b.textContent = 'Membatalkan…'; try { await run(); } finally { t.remove(); } };
   };
   DC.copyText = function (text, msg) {
     function ok() { DC.toast(msg || 'Ter-copy'); }
@@ -615,7 +627,12 @@ dcModule('OrdersView', function () {
     if (!r.ok) { handleErr(r, 'odMsg'); return; }
     // Posisi gulir dipertahankan: daftar diperbarui di tempat, tanpa lompat ke atas.
     DC.dropHomeCache();
-    DC.toast('Pesanan ' + o.order_code + ' ditandai Selesai.');
+    DC.undoToast('Pesanan ' + o.order_code + ' ditandai Selesai.', async function () {
+      var u = await call('orders.undoFinish', { order_id: o.order_id });
+      if (!u.ok) { DC.toast(u.error.message); return; }
+      DC.dropHomeCache(); DC.toast('Selesai dibatalkan. Status kembali ke ' + ((u.data.order || {}).status || 'sebelumnya') + '.');
+      var yy = window.scrollY || 0; await DC.openOrders('', true); window.scrollTo(0, yy);
+    });
     o.status = 'Selesai'; renderList(); window.scrollTo(0, y);
     var p = DC.openOrders('', true); window.scrollTo(0, y);
     await p; window.scrollTo(0, y);
@@ -1282,6 +1299,11 @@ dcModule('OrdersView', function () {
       var r = await call('orders.setStatus', { order_id: o.order_id, status: 'Selesai' });
       if (!r.ok) { busy(fb, false, '✅ Tandai Selesai'); armed = false; handleErr(r, 'odDMsg'); return; }
       DC.showDetail(r.data, 'Pesanan ' + o.order_code + ' ditandai Selesai.');
+      DC.undoToast('Pesanan ' + o.order_code + ' ditandai Selesai.', async function () {
+        var u = await call('orders.undoFinish', { order_id: o.order_id });
+        if (!u.ok) { DC.toast(u.error.message); return; }
+        DC.showDetail(u.data, 'Selesai dibatalkan. Status kembali ke ' + ((u.data.order || {}).status || 'sebelumnya') + '.');
+      });
     };
     return fb;
   }
