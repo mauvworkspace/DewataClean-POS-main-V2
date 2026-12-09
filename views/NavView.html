@@ -1,0 +1,81 @@
+<script>
+dcModule('NavView', function () {
+  var DC = window.DC = window.DC || {};
+  var css = document.createElement('style');
+  css.textContent = '#dcHam{position:fixed;z-index:60;width:44px;height:44px;border-radius:14px;border:1px solid #d9d4ea;background:#fff;box-shadow:0 4px 14px rgba(59,47,99,.18);padding:0;margin:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}'
+    + '#dcHam i{display:block;width:20px;height:3px;border-radius:3px;background:#3b2f63}#dcHam .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#d9534f;color:#fff;font:700 11px/20px sans-serif;text-align:center;padding:0 5px}'
+    + '#dcNavOv{position:fixed;inset:0;background:rgba(30,24,50,.45);z-index:300;display:none}#dcNavOv.on{display:block}'
+    + '#dcNav{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);background:#fff;z-index:301;transform:translateX(-105%);transition:transform .22s ease;padding:18px 14px;overflow:auto;box-shadow:6px 0 28px rgba(30,24,50,.3)}#dcNav.on{transform:none}'
+    + '#dcNav h3{margin:2px 0 2px;font-size:17px;color:#3b2f63}#dcNav .who{color:#6b6880;font-size:13px;margin-bottom:12px}'
+    + '#dcNav button.it{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 6px;padding:13px 12px;border-radius:12px;background:#f6f4fb;color:#3b2f63;font-weight:700;font-size:15px;text-align:left;border:0}'
+    + '#dcNav button.it:active{background:#e8e3f5}#dcNav button.it.out{background:#fdecea;color:#a52a24}#dcNav .ic{font-size:20px;width:26px;text-align:center}#dcNav .sep{height:1px;background:#e6e2f0;margin:10px 0}'
+    + '#dcNav .bd{margin-left:auto;background:#d9534f;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}';
+  document.head.appendChild(css);
+  var ham = mk('button'); ham.id = 'dcHam'; ham.type = 'button'; ham.setAttribute('aria-label', 'Menu cepat'); ham.className = 'hidden';
+  ham.appendChild(mk('i')); ham.appendChild(mk('i')); ham.appendChild(mk('i'));
+  var ov = mk('div'); ov.id = 'dcNavOv'; var nav = mk('div'); nav.id = 'dcNav';
+  document.body.appendChild(ham); document.body.appendChild(ov); document.body.appendChild(nav);
+  var info = { enabled: false, alerts: 0 };
+  function role() { return state.user && state.user.role; }
+  function place() {
+    var w = document.getElementById('dcWrap'); if (!w) return;
+    var r = w.getBoundingClientRect();
+    if (r.left >= 64) { ham.style.left = (r.left - 56) + 'px'; ham.style.right = 'auto'; ham.style.top = '16px'; }
+    else { ham.style.left = 'auto'; ham.style.right = '12px'; ham.style.top = '10px'; }
+  }
+  function paintHam() {
+    var vis = !!state.user && $('v-login').classList.contains('hidden') && $('loading').classList.contains('hidden');
+    ham.classList.toggle('hidden', !vis); place();
+    var b = ham.querySelector('.bdg'); if (b) b.remove();
+    if (vis && info.alerts) ham.appendChild(mk('span', 'bdg', String(info.alerts)));
+  }
+  function close() { nav.classList.remove('on'); ov.classList.remove('on'); }
+  function items() {
+    var r = role(), a = [];
+    var oa = r === 'owner' || r === 'admin';
+    if (r === 'kurir') { a.push(['🛵', 'Tugas saya', function () { DC.openKurir(); }]); }
+    else {
+      if (DC.canSee && DC.canSee()) a.push(['🧺', 'Pesanan', function () { DC.openOrders(); }]);
+      if (DC.openCust) a.push(['👥', 'Pelanggan', function () { DC.openCust(); }]);
+      if (DC.openDispatch && (r === 'owner' || (oa && info.enabled))) a.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts]);
+      if (oa) a.push(['🛡️', r === 'owner' ? 'Kelola Pengguna' : 'Kelola Kurir', function () { $('btnUsers').click(); }]);
+      if (r === 'owner') {
+        a.push(['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }]);
+        a.push(['📜', 'Log Aktivitas', async function () { await DC.openOrders(); var b = $('btnOdLog'); if (b) b.click(); }]);
+      }
+    }
+    a.push(null);
+    if (r !== 'kurir') a.push(['🏠', 'Menu Utama', function () { goHome(); }]);
+    a.push(['🔑', 'Ganti password', function () { goChange(false); }]);
+    a.push(['🚪', 'Keluar', function () { $('btnLogout').click(); }, 0, 'out']);
+    return a;
+  }
+  async function open() {
+    if (!state.user) return;
+    nav.textContent = '';
+    nav.appendChild(mk('h3', '', state.user.full_name || state.user.username || ''));
+    nav.appendChild(mk('div', 'who', ({ owner: 'Owner', admin: 'Admin/Kasir', cs: 'CS', kurir: 'Kurir' })[role()] || role()));
+    function draw() {
+      [].slice.call(nav.querySelectorAll('.it,.sep')).forEach(function (e) { e.remove(); });
+      items().forEach(function (it) {
+        if (!it) { nav.appendChild(mk('div', 'sep')); return; }
+        var b = mk('button', 'it' + (it[4] ? ' ' + it[4] : '')); b.type = 'button';
+        b.appendChild(mk('span', 'ic', it[0])); b.appendChild(mk('span', '', it[1])); if (it[3]) b.appendChild(mk('span', 'bd', String(it[3])));
+        b.onclick = function () { close(); it[2](); }; nav.appendChild(b);
+      });
+    }
+    draw(); ov.classList.add('on'); nav.classList.add('on');
+    if (role() === 'owner' || role() === 'admin') {
+      var r = await call('dispatch.status', {}, { quiet: true });
+      if (r.ok) { info.enabled = r.data.enabled; info.alerts = r.data.alerts; if (nav.classList.contains('on')) draw(); paintHam(); }
+    }
+  }
+  ham.onclick = function () { nav.classList.contains('on') ? close() : open(); };
+  ov.onclick = close;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  window.addEventListener('resize', place);
+  var _show = window.show;
+  window.show = show = function (id) { _show(id); close(); paintHam(); };
+  paintHam();
+});
+</script>
