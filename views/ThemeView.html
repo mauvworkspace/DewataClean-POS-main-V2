@@ -28,7 +28,8 @@ body { background:#f7f4fb; }
   #v-ord .rngbar .rdates button { grid-column:1 / -1; }
   #odFloat { left:12px; transform:none; max-width:calc(100vw - 84px); bottom:54px; }
 }
-#v-home .t-usr { grid-column:1 / -1; flex-direction:row; align-items:center; min-height:84px; }
+#v-home .t-set { grid-column:auto; flex-direction:column; align-items:flex-start; min-height:112px; }
+#v-home .tfull { grid-column:1 / -1 !important; flex-direction:row !important; align-items:center !important; min-height:84px !important; justify-content:flex-start !important; gap:14px; text-align:left; }
 #homeDspSw { grid-column:1 / -1; }
 #homeDspSw .dsp-sw { margin:0; }
 /* kartu ringkasan: baris geser di HP, tiga kolom di layar lebar */
@@ -69,6 +70,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </style>
 <script>
 dcModule('ThemeView', function () {
+  // Menu utama: ubin selalu berpasangan; bila jumlahnya ganjil, ubin terakhir melebar penuh.
+  var hm = document.getElementById('v-home'), gq = 0;
+  function fixGrid() {
+    gq = 0;
+    var tiles = [].slice.call(hm.children).filter(function (b) { return b.tagName === 'BUTTON' && b.classList.contains('tile') && !b.classList.contains('hidden') && !/\bt-(ord|pw|out)\b/.test(b.className); });
+    tiles.forEach(function (b, i) { b.classList.toggle('tfull', tiles.length % 2 === 1 && i === tiles.length - 1); });
+  }
+  if (hm) new MutationObserver(function () { if (!gq) gq = requestAnimationFrame(fixGrid); }).observe(hm, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   var v = document.getElementById('v-ord'); if (!v) return;
   // fgrid: pindahkan urutan ke baris yang sama
   var fg = v.querySelector('.fgrid'), srt = document.getElementById('odSort');

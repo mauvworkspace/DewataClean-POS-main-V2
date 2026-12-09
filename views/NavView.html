@@ -9,7 +9,7 @@ dcModule('NavView', function () {
     + '#dcNav h3{margin:2px 0 2px;font-size:17px;color:#3b2f63}#dcNav .who{color:#6b6880;font-size:13px;margin-bottom:12px}'
     + '#dcNav button.it{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 6px;padding:13px 12px;border-radius:12px;background:#f6f4fb;color:#3b2f63;font-weight:700;font-size:15px;text-align:left;border:0}'
     + '#dcNav button.it:active{background:#e8e3f5}#dcNav button.it.out{background:#fdecea;color:#a52a24}#dcNav .ic{font-size:20px;width:26px;text-align:center}#dcNav .sep{height:1px;background:#e6e2f0;margin:10px 0}'
-    + '#dcNav .bd{margin-left:auto;background:#d9534f;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}';
+    + '#dcNav .ver{margin-top:14px;padding-top:10px;border-top:1px solid #e6e2f0;font-size:12px;color:#8a85a3;line-height:1.5}#dcNav .bd{margin-left:auto;background:#d9534f;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}';
   document.head.appendChild(css);
   var ham = mk('button'); ham.id = 'dcHam'; ham.type = 'button'; ham.setAttribute('aria-label', 'Menu cepat'); ham.className = 'hidden';
   ham.appendChild(mk('i')); ham.appendChild(mk('i')); ham.appendChild(mk('i'));
@@ -51,15 +51,17 @@ dcModule('NavView', function () {
     nav.appendChild(mk('h3', '', state.user.full_name || state.user.username || ''));
     nav.appendChild(mk('div', 'who', ({ owner: 'Owner', admin: 'Admin/Kasir', cs: 'CS', kurir: 'Kurir' })[role()] || role()));
     function draw() {
-      [].slice.call(nav.querySelectorAll('.it,.sep')).forEach(function (e) { e.remove(); });
+      [].slice.call(nav.querySelectorAll('.it,.sep,.ver')).forEach(function (e) { e.remove(); });
       items().forEach(function (it) {
         if (!it) { nav.appendChild(mk('div', 'sep')); return; }
         var b = mk('button', 'it' + (it[4] ? ' ' + it[4] : '')); b.type = 'button';
         b.appendChild(mk('span', 'ic', it[0])); b.appendChild(mk('span', '', it[1])); if (it[3]) b.appendChild(mk('span', 'bd', String(it[3])));
         b.onclick = function () { close(); it[2](); }; nav.appendChild(b);
       });
+      nav.appendChild(mk('div', 'ver', 'V2 · build ' + (window.DC_BUILD_ID || '?') + (info.srv ? ' · server ' + info.srv : '')));
     }
     draw(); ov.classList.add('on'); nav.classList.add('on');
+    if (!info.srv) call('app.version', {}, { quiet: true }).then(function (r) { if (r && r.ok && r.data) { info.srv = r.data.build; if (nav.classList.contains('on')) draw(); } });
     if (role() === 'owner' || role() === 'admin') {
       var r = await call('dispatch.status', {}, { quiet: true });
       if (r.ok) { info.enabled = r.data.enabled; info.alerts = r.data.alerts; if (nav.classList.contains('on')) draw(); paintHam(); }
