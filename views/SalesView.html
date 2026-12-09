@@ -827,7 +827,7 @@ dcModule('SalesView', function () {
     DC.showDetail(res.data, 'Pesanan berhasil dibuat.');
   };
 
-  // ================= ISI OTOMATIS DENGAN AI (khusus Owner) =================
+  // ================= ISI OTOMATIS DENGAN AI (Owner & Admin) =================
   var AI_USED = 'AI sudah dipakai untuk form ini, jadi tidak dibuka lagi supaya tidak boros token. Periksa dan ubah form secara manual, atau buat pesanan baru untuk memakai AI lagi.';
   function aiLock() {
     var b = $('btnSlNoAi'); b.disabled = aiDone;
@@ -837,13 +837,13 @@ dcModule('SalesView', function () {
     if (aiDone) { $('slNoMsg').textContent = AI_USED; return; }
     $('slAiMsg').textContent = '';   // teks dan gambar yang sudah ditempel tetap ada kalau dialog dibuka lagi
     $('btnSlAiGo').disabled = aiOn === false;
-    if (aiOn === false) $('slAiMsg').textContent = 'Asisten AI belum aktif. Owner perlu mengisi GEMINI_KEY di Apps Script (Project Settings → Script Properties), lalu deploy versi baru.';
+    if (aiOn === false) $('slAiMsg').textContent = 'Asisten AI belum aktif. Owner perlu mengisi GEMINI_KEY di Supabase → Edge Functions → Secrets.';
     show('v-ai');
   }
   $('btnSlNoAi').onclick = openAi;
-  // Ikon ✨ mengambang (khusus Owner): dari halaman mana pun, buka form pesanan lalu dialog AI.
+  // Ikon ✨ mengambang (Owner & Admin): dari halaman mana pun, buka form pesanan lalu dialog AI.
   window.DC_AI = async function () {
-    if (!DC.isOwner()) return;
+    if (!DC.isEditor()) return;
     if (!$('v-ordnew').classList.contains('hidden') && aiOn !== null) { if (aiDone) { $('slNoMsg').textContent = AI_USED; window.scrollTo(0, 0); } else openAi(); return; }
     await DC.openNewOrder(null);
     if (!$('v-ordnew').classList.contains('hidden')) openAi();

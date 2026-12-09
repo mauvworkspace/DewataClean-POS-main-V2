@@ -219,6 +219,7 @@ dcModule('DispatchView', function () {
     if (!s.ok) { handleErr(s, 'dMsg'); return; }
     D.on = s.data.enabled; paintSwitch($('dOwnerSw'), true);
     $('dOff').classList.toggle('hidden', D.on); $('dBody').classList.toggle('hidden', !D.on);
+    $('dOff').textContent = 'Sistem dispatch sedang OFF. Pesanan antar-jemput ditangani manual seperti biasa dan kurir tidak melihat daftar tugas.' + (isOwner() ? '' : ' Hanya Owner yang bisa menyalakan atau mematikan sistem ini.');
     if (!D.on) return;
     var r = await call('dispatch.board', {}, { quiet: quiet });
     if (!r.ok) { handleErr(r, 'dMsg'); return; }
@@ -309,7 +310,7 @@ dcModule('DispatchView', function () {
   var bDsp = mk('button', '', 'Dispatch Kurir'); bDsp.classList.add('hidden'); $('v-home').insertBefore(bDsp, $('btnUsers'));
   bDsp.onclick = function () { DC.openDispatch(); };
   var HS = { alerts: 0 };
-  function homeSwitchPaint() { paintSwitch(hs, false); bDsp.classList.toggle('hidden', !(isOwner() || (isOA() && D.on))); }
+  function homeSwitchPaint() { paintSwitch(hs, false); bDsp.classList.toggle('hidden', !isOA()); }
   HOME_HOOKS.push(function () {
     hs.textContent = ''; bDsp.classList.add('hidden');
     if (!isOA()) return;

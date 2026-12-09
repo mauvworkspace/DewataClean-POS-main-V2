@@ -32,7 +32,7 @@ dcModule('NavView', function () {
     else {
       if (DC.canSee && DC.canSee()) a.push(['🧺', 'Pesanan', function () { DC.openOrders(); }]);
       if (DC.openCust) a.push(['👥', 'Pelanggan', function () { DC.openCust(); }]);
-      if (DC.openDispatch && (r === 'owner' || (oa && info.enabled))) a.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts]);
+      if (DC.openDispatch && oa) a.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts]);
       if (oa) a.push(['🛡️', r === 'owner' ? 'Kelola Pengguna' : 'Kelola Kurir', function () { $('btnUsers').click(); }]);
       if (r === 'owner') {
         a.push(['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }]);
