@@ -41,6 +41,7 @@ dcModule('NavView', function () {
     }
     a.push(null);
     if (r !== 'kurir') a.push(['🏠', 'Menu Utama', function () { goHome(); }]);
+    if (DC.openTelegram) a.push(['🔔', 'Notifikasi Telegram', function () { DC.openTelegram(); }]);
     a.push(['🔑', 'Ganti password', function () { goChange(false); }]);
     a.push(['🚪', 'Keluar', function () { $('btnLogout').click(); }, 0, 'out']);
     return a;
