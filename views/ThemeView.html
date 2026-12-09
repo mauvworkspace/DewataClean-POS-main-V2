@@ -67,6 +67,23 @@ body { background:#f7f4fb; }
 @media (max-width:640px) { #dcAiFab { width:50px; height:50px; font-size:22px; bottom:56px; right:12px; } }
 /* fokus terlihat */
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid rgba(123,107,176,.55); outline-offset:2px; }
+
+/* ===== Layar lain: form pesanan, pelanggan, pengguna, pengaturan ===== */
+.dt3 { grid-template-columns:minmax(0,1fr) 74px 74px !important; }
+.dt3 > * { min-width:0; width:100%; }
+@media (max-width:480px) { #v-form select, #v-form input { font-size:14.5px; } .dt3 { grid-template-columns:minmax(0,1fr) 66px 66px !important; gap:6px; } }
+#v-set { display:grid; grid-template-columns:1fr; gap:10px; }
+#v-set > h2, #v-set > .msg { margin:0; }
+#v-set > button { margin:0; text-align:left; display:flex; align-items:center; gap:10px; background:#f6f4fb; color:#3b2f63; border:1px solid var(--line,#e3e0ea); box-shadow:none; padding:16px 16px; font-weight:700; }
+#v-set > button:not(#btnSetBack)::after { content:'›'; margin-left:auto; font-size:22px; line-height:1; color:#8a85a3; }
+#v-set > #btnSetBack { background:#fff; justify-content:center; color:#7a63b8; }
+#v-set > #btnSetBack::after { content:none; }
+@media (min-width:760px) { #v-set { grid-template-columns:1fr 1fr; } #v-set > h2, #v-set > .msg, #v-set > #btnSetBack { grid-column:1 / -1; } }
+@media (min-width:760px) {
+  #slCustList { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start; }
+  #slCustList > * { margin:0 !important; }
+  #v-set > button:nth-last-child(2) { grid-column:1 / -1; }
+}
 </style>
 <script>
 dcModule('ThemeView', function () {
