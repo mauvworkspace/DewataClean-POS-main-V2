@@ -690,7 +690,7 @@
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261209-47';
+  var CLIENT_BUILD = '20261209-48';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -740,8 +740,8 @@
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'TgView', 'NavView', 'ThemeView'];
-  var V = window.DC_BUILD || '20261209-47';
-  window.DC_BUILD_ID = '20261209-47';
+  var V = window.DC_BUILD || '20261209-48';
+  window.DC_BUILD_ID = '20261209-48';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
