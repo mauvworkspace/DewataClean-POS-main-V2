@@ -38,7 +38,7 @@
     <div id="dOwnerSw"></div>
     <div id="dOff" class="info hidden">Sistem dispatch sedang OFF. Pesanan antar-jemput ditangani manual seperti biasa dan kurir tidak melihat daftar tugas.</div>
     <div id="dBody" class="hidden">
-      <h3 class="dsp-h">Tugas</h3><div id="dTasks"></div>
+      <div id="dTrack"></div><h3 class="dsp-h">Tugas</h3><div id="dTasks"></div>
       <h3 class="dsp-h">Kurir</h3><div id="dCouriers"></div>
       <div id="dOwnerOnly" class="hidden">
         <h3 class="dsp-h">Zona &amp; komisi (contoh, bisa diubah)</h3><div id="dZones"></div>
@@ -95,6 +95,29 @@ dcModule('DispatchView', function () {
     return c;
   }
 
+  function trackCard(t) {
+    var c = mk('div', 'dsp-card' + (t.late ? ' alert' : ''));
+    var hd = mk('div', 'hd'); hd.appendChild(mk('span', 'dsp-tag', t.status));
+    var m = Math.abs(t.minutes), txt = m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' menit' : m + ' menit';
+    hd.appendChild(mk('span', 'dsp-tag ' + (t.late ? 'warn' : 'del'), t.late ? 'TERLAMBAT ' + txt : 'Sisa ' + txt)); c.appendChild(hd);
+    c.appendChild(mk('div', 'ln', t.order_code + ' · ' + (t.customer_name || '-')));
+    c.appendChild(mk('div', 'ln mut', (t.items || '') + ' · batas antar: ' + hhmm(t.deadline)));
+    if (t.courier_name) c.appendChild(mk('div', 'ln mut', 'Kurir: ' + t.courier_name));
+    if (!t.paid) c.appendChild(mk('div', 'ln mut', 'Belum lunas (diurus admin)'));
+    return c;
+  }
+  function trackList(host, arr, title) {
+    if (!arr || !arr.length) return;
+    host.appendChild(mk('h3', 'dsp-h', title));
+    arr.forEach(function (t) { host.appendChild(trackCard(t)); });
+  }
+  var late0 = 0;
+  function lateNote(arr) {
+    var n = (arr || []).filter(function (t) { return t.late; }).length;
+    if (n > late0) { try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (e) {} }
+    late0 = n; var base = TITLES['v-kur'] || 'Tugas Kurir'; document.title = (n ? '⚠ ' + n + ' terlambat · ' : '') + base + ' · Dewata Clean';
+  }
+
   // ================= KURIR =================
   var K = { tab: 'o', data: null, timer: null, earn: 'today', earnData: null };
   function kurStop() { if (K.timer) { clearInterval(K.timer); K.timer = null; } }
@@ -118,7 +141,8 @@ dcModule('DispatchView', function () {
     $('kAvSw').classList.toggle('on', d.available);
     $('kAvSub').textContent = d.available ? 'Anda akan melihat tugas yang tersedia' : 'Anda offline, tugas baru tidak ditampilkan';
     $('kTabO').textContent = 'Tersedia' + (d.offers.length ? ' (' + d.offers.length + ')' : '');
-    $('kTabM').textContent = 'Tugas saya' + (d.mine.length ? ' (' + d.mine.length + ')' : '');
+    $('kTabM').textContent = 'Tugas saya' + (d.mine.length + d.tracking.length ? ' (' + (d.mine.length + d.tracking.length) + ')' : '') + (d.tracking.some(function (t) { return t.late; }) ? ' ⚠' : '');
+    lateNote(d.tracking);
     ['kTabO', 'kTabM', 'kTabE'].forEach(function (id) { var on = (id === 'kTabO' && K.tab === 'o') || (id === 'kTabM' && K.tab === 'm') || (id === 'kTabE' && K.tab === 'e'); $(id).className = on ? 'act' : 'ghost'; });
     var L = $('kList'); L.textContent = '';
     if (K.tab === 'o') {
@@ -131,6 +155,7 @@ dcModule('DispatchView', function () {
         c.appendChild(b); L.appendChild(c);
       });
     } else if (K.tab === 'm') {
+      trackList(L, d.tracking, 'Pesanan dalam proses (batas antar kembali)');
       if (!d.mine.length) L.appendChild(mk('div', 'muted', 'Belum ada tugas yang Anda ambil.'));
       d.mine.forEach(function (t) {
         var c = taskCard(t);
@@ -238,6 +263,7 @@ dcModule('DispatchView', function () {
     if (done.length) { T.appendChild(mk('div', 'muted', 'Selesai 36 jam terakhir: ' + done.length + ' tugas'));
       done.slice(0, 20).forEach(function (t) { var c = mk('div', 'dsp-card'); c.appendChild(mk('div', 'ln', (t.type === 'pickup' ? 'Jemput ' : 'Antar ') + t.order_code + ' · ' + (t.courier_name || '-') + ' · ' + rp(t.commission))); c.appendChild(mk('div', 'ln mut', (STL[t.status] || t.status) + ' · ' + hhmm(t.completed_at))); T.appendChild(c); }); }
 
+    var TR = $('dTrack'); TR.textContent = ''; trackList(TR, d.tracking, 'Pesanan berjalan & batas waktu');
     var C = $('dCouriers'); C.textContent = '';
     if (!d.couriers.length) C.appendChild(mk('div', 'muted', 'Belum ada akun kurir.'));
     d.couriers.forEach(function (k) {

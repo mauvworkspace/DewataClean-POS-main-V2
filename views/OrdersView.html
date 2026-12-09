@@ -711,7 +711,7 @@ dcModule('OrdersView', function () {
       if (o.status !== 'Dibatalkan') right.appendChild(DC.payPill(o.payment_status, o.payment_method, o.payment_split));
       else if (o.payment_status === 'lunas') right.appendChild(mk('span', 'pill', o.refund_total > 0 ? 'Refund ' + rp(o.refund_total) : 'Lunas, tanpa refund'));
       top.appendChild(left); top.appendChild(right); row.appendChild(top);
-      if (DC.isEditor() && o.weighed && ['Siap Diambil', 'Siap Diantar', 'Sedang Diantar'].indexOf(o.status) >= 0 && filter !== 'deleted') {
+      if (DC.isEditor() && o.weighed && o.status !== 'Selesai' && o.status !== 'Dibatalkan' && (['Siap Diambil', 'Siap Diantar', 'Sedang Diantar'].indexOf(o.status) >= 0 || o.payment_status === 'lunas') && filter !== 'deleted') {
         // Prosedur: tidak ada yang boleh menyelesaikan pesanan sebelum lunas (semua peran, termasuk partner).
         var paidOk = o.payment_status === 'lunas';
         var fb = mk('button', paidOk ? 'fin' : 'fin lunasi', paidOk ? 'Selesai' : 'Lunasi'); fb.type = 'button';
