@@ -1,0 +1,76 @@
+<template id="tpl-fees">
+  <div id="v-fee" class="card hidden">
+    <h2>Ongkir Antar-Jemput</h2>
+    <div class="info" style="margin-top:8px">Aturan ongkir berdasarkan jarak. Bawaan sesuai web: gratis sampai 1 km, lebih dari itu tambah Rp 10.000 per kelipatan 1 km (2 km = +Rp 10.000, 3 km = +Rp 20.000), khusus pesanan yang berisi Shoe Cleaning. Hasil hitungan otomatis masuk ke kolom Biaya tambahan / ongkir saat membuat pesanan, dan staf tetap bisa mengubahnya.</div>
+    <div id="feeLoad"></div>
+    <div id="feeBody">
+      <label for="feeFree">Gratis antar-jemput sampai (km)</label>
+      <input id="feeFree" type="text" inputmode="decimal">
+      <label for="feePer">Tambahan per kelipatan km (Rp)</label>
+      <input id="feePer" type="text" inputmode="numeric">
+      <label for="feeScope">Berlaku untuk</label>
+      <select id="feeScope">
+        <option value="shoe">Hanya pesanan yang berisi Shoe Cleaning</option>
+        <option value="all">Semua pesanan Pickup &amp; Delivery</option>
+      </select>
+      <div id="feeExample" class="muted" style="margin-top:10px"></div>
+      <button id="btnFeeSave">Simpan</button>
+    </div>
+    <button id="btnFeeBack" class="ghost">Kembali</button>
+    <div id="feeMsg" class="msg"></div>
+  </div>
+</template>
+
+<script>
+dcModule('FeesView', function () {
+  var DC = window.DC;
+  if (!DC || !DC.rp) throw new Error('SalesView harus termuat lebih dulu');
+  if (!$('btnSetBack') || !$('v-set')) throw new Error('SettingsView harus termuat lebih dulu');
+  document.querySelector('.wrap').appendChild(document.getElementById('tpl-fees').content.cloneNode(true));
+  VIEWS.push('v-fee');
+  var rp = DC.rp;
+
+  // tombol di layar Pengaturan
+  var entry = mk('button', '', 'Ongkir Antar-Jemput');
+  $('v-set').insertBefore(entry, $('btnSetBack'));
+  entry.onclick = function () { openFees(); };
+  $('btnFeeBack').onclick = function () { $('setMsg').textContent = ''; show('v-set'); };
+
+  function num(v) { return Number(String(v).replace(',', '.').trim()); }
+  function digitsOnly(v) { return Number(String(v).replace(/[^\d]/g, '') || 0); }
+
+  function example() {
+    var free = num($('feeFree').value), per = digitsOnly($('feePer').value), el = $('feeExample');
+    if (!isFinite(free) || free < 0 || !per) { el.textContent = ''; return; }
+    var parts = ['sampai ' + free + ' km = gratis'];
+    for (var i = 1; i <= 3; i++) parts.push((free + i) + ' km = +' + rp(per * i));
+    el.textContent = 'Contoh: ' + parts.join(' · ');
+  }
+  $('feeFree').oninput = example; $('feePer').oninput = example;
+
+  async function openFees() {
+    $('feeMsg').textContent = '';
+    $('feeBody').classList.add('hidden');
+    showLoading($('feeLoad'));
+    show('v-fee');
+    var r = await call('fees.get');
+    $('feeLoad').textContent = '';
+    if (!r.ok) { handleErr(r, 'feeMsg'); return; }
+    $('feeFree').value = String(r.data.free_km); $('feePer').value = String(r.data.per_km); $('feeScope').value = r.data.scope;
+    example();
+    $('feeBody').classList.remove('hidden');
+  }
+
+  $('btnFeeSave').onclick = async function () {
+    var b = this; $('feeMsg').textContent = '';
+    var free = num($('feeFree').value);
+    if (!isFinite(free) || free < 0 || free > 50) { $('feeMsg').textContent = 'Batas gratis harus 0 sampai 50 km.'; return; }
+    busy(b, true, 'Menyimpan...');
+    var r = await call('fees.update', { free_km: free, per_km: digitsOnly($('feePer').value), scope: $('feeScope').value });
+    busy(b, false, 'Simpan');
+    if (!r.ok) { handleErr(r, 'feeMsg'); return; }
+    $('setMsg').textContent = 'Aturan ongkir disimpan.';
+    show('v-set');
+  };
+});
+</script>

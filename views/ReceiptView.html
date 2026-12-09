@@ -1,0 +1,319 @@
+<script>
+dcModule('ReceiptView', function () {
+  var DC = window.DC;
+  if (!DC || !DC.rp) throw new Error('SalesView harus termuat lebih dulu');
+  var digits = DC.digits;
+
+  // ----- pengaturan bisnis (nama, kontak, teks penutup) di-cache 60 detik -----
+  var biz = null, bizAt = 0;
+  DC.getBiz = function () {
+    if (biz && Date.now() - bizAt < 60000) return Promise.resolve(biz);
+    return call('settings.get').then(function (r) {
+      if (r.ok) { biz = r.data; bizAt = Date.now(); }
+      return biz;
+    });
+  };
+
+  // ----- nota berbahasa Inggris -----
+  var RC = { purple: '#3B2F63', stripe: '#FBDC8A', muted: '#4A4468', dash: '#BDB9D0', green: '#1E8449', red: '#B3382C', gray: '#5B5B66' };
+  var FONT = 'Arial, "Segoe UI", Helvetica, sans-serif';   // Arial: tebal & jelas di semua perangkat
+  var PAYM_EN = { cash: 'Cash', transfer: 'Transfer', qris: 'QRIS' };
+
+  function enMoney(n) { return 'Rp ' + Number(n).toLocaleString('en-US'); }
+  function enDate(iso) {
+    try {
+      return new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Makassar', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+    } catch (e) { return ''; }
+  }
+  function enDuration(m) {
+    m = Number(m);
+    var h = Math.floor(m / 60), mm = m % 60;
+    if (!h) return mm + ' minutes';
+    return h + (h === 1 ? ' hour' : ' hours') + (mm ? ' ' + mm + ' minutes' : '');
+  }
+  function enUnit(u, q) {
+    if (u === 'pasang') return Number(q) === 1 ? 'pair' : 'pairs';
+    return u;
+  }
+  function fmtNum(n) { return String(Number(n)); }
+
+  function fitFont(ctx, text, weight, size, maxW, min) {
+    var s = size;
+    function f() { return (weight ? weight + ' ' : '') + s + 'px ' + FONT; }
+    ctx.font = f();
+    while (ctx.measureText(text).width > maxW && s > (min || 12)) { s -= 1; ctx.font = f(); }
+    return f();
+  }
+
+  function wrapLines(ctx, text, maxW) {
+    var words = String(text).split(/\s+/), lines = [], cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    return lines.slice(0, 4);
+  }
+
+  // Menggambar nota di ctx dan mengembalikan tinggi total (lebar tetap 600).
+  function layoutReceipt(ctx, R) {
+    var W = 600, P = 40, y;
+    var d = R.d, o = d.order, c = d.customer, pay = d.payment || {}, unpaid = !!R.unpaid;
+    var cancelled = !!R.cancelled, wasPaid = pay.status === 'lunas', invoiceLike = unpaid || (cancelled && !wasPaid);
+
+    function txt(s, x, yy, font, color, align) {
+      ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(s, x, yy);
+    }
+    function dash(yy) {
+      ctx.strokeStyle = RC.dash; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.moveTo(P, yy); ctx.lineTo(W - P, yy); ctx.stroke(); ctx.setLineDash([]);
+    }
+    function row(label, value, bold) {
+      ctx.font = '20px ' + FONT;
+      var lw = ctx.measureText(label).width;
+      var f = fitFont(ctx, value, 'bold', 20, W - 2 * P - lw - 20, 12);
+      txt(label, P, y, '20px ' + FONT, RC.muted);
+      txt(value, W - P, y, f, RC.purple, 'right');
+      y += 38;
+    }
+    function line(label, value) {
+      txt(label, P, y, '20px ' + FONT, RC.muted);
+      txt(value, W - P, y, 'bold 20px ' + FONT, RC.purple, 'right');
+      y += 34;
+    }
+
+    // header
+    ctx.fillStyle = RC.purple; ctx.fillRect(0, 0, W, 150);
+    ctx.fillStyle = RC.stripe; ctx.fillRect(0, 150, W, 8);
+    var name = R.biz.business_name || 'Dewata Clean';
+    txt(name, W / 2, 78, fitFont(ctx, name, 'bold', 44, W - 2 * P, 20), '#FFFFFF', 'center');
+    var sub = R.biz.contact_info || R.biz.address || '';
+    if (sub) txt(sub, W / 2, 116, fitFont(ctx, sub, '', 20, W - 2 * P, 12), '#FFFFFF', 'center');
+
+    // info
+    y = 205;
+    row(invoiceLike ? 'Invoice No.' : 'Receipt No.', o.order_code, true);
+    row('Date', enDate(o.created_at), false);
+    row('Customer', c.full_name, true);
+    row('WhatsApp', c.whatsapp ? '+' + digits(c.whatsapp) : '-', false);
+    var partner = !!o.partner_property;
+    if (partner) {
+      row('Property', o.partner_property, false);
+      if (o.partner_room) row('Room', String(o.partner_room), false);
+      row('Number of bags', String(o.bag_count || '-'), false);
+      if (o.weighed && (o.bag_clean_kg || o.bag_treat_kg)) {
+        row('CLEAN bag', fmtNum(o.bag_clean_kg || 0) + ' kg', false);
+        row('TREATMENT bag', fmtNum(o.bag_treat_kg || 0) + ' kg', false);
+      }
+    }
+    dash(y + 9); y += 51;
+
+    // items
+    var maxDur = 0;
+    var pending = !o.weighed && d.items.some(function (i) { return i.unit === 'kg' || i.exact; });
+    d.items.forEach(function (i) {
+      if (i.duration_minutes > maxDur) maxDur = i.duration_minutes;
+      var billed = DC.billed(i.quantity, i.min_qty, i.exact);
+      txt(i.package_name, P, y, fitFont(ctx, i.package_name, 'bold', 28, W - 2 * P, 16), RC.purple);
+      y += 36;
+      if (!o.weighed && (i.unit === 'kg' || i.exact)) {
+        txt(enMoney(i.unit_price) + ' per ' + i.unit + ' (minimum ' + fmtNum(i.min_qty) + ' ' + i.unit + ')', P, y, '20px ' + FONT, RC.muted);
+        y += 28; txt('Price to be confirmed after weighing', P, y, 'italic 18px ' + FONT, RC.muted);
+        y += 42; return;
+      }
+      txt(fmtNum(billed) + ' ' + enUnit(i.unit, billed) + ' x ' + enMoney(i.unit_price), P, y, '20px ' + FONT, RC.muted);
+      txt(enMoney(i.line_subtotal), W - P, y, 'bold 20px ' + FONT, RC.purple, 'right');
+      if (billed !== i.quantity) {
+        y += 28;
+        var why = i.quantity < i.min_qty
+          ? 'Actual ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity) + ' · minimum charge applies (' + fmtNum(i.min_qty) + ' ' + enUnit(i.unit, i.min_qty) + ')'
+          : 'Actual ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity) + (i.exact ? ' (rounded up to 0.5 kg)' : ' (rounded up)');
+        txt(why, P, y, 'italic 18px ' + FONT, RC.muted);
+      } else if (i.exact && !partner) {
+        y += 28; txt('Actual weight ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity), P, y, 'italic 18px ' + FONT, RC.muted);
+      }
+      y += 42;
+    });
+
+    if (pending) {
+      ctx.fillStyle = '#FFF1C9'; ctx.fillRect(P, y - 8, W - 2 * P, 62);
+      txt('Must be weighed first to determine the price', W / 2, y + 28, fitFont(ctx, 'Must be weighed first to determine the price', 'bold', 20, W - 2 * P - 20, 12), '#B4541A', 'center');
+      y += 78;
+    }
+    if (o.notes) {
+      ctx.font = 'italic 18px ' + FONT;
+      wrapLines(ctx, 'Note: ' + o.notes, W - 2 * P).forEach(function (ln) {
+        txt(ln, P, y - 10, 'italic 18px ' + FONT, RC.muted); y += 26;
+      });
+      y += 4;
+    }
+
+    var hasKm = o.fulfillment === 'pickup_delivery' && Number(o.delivery_km) > 0;
+    if (!pending && (o.discount || o.extra_fee || o.delivery_fee || hasKm)) {
+      line('Subtotal', enMoney(o.subtotal));
+      if (o.discount) line('Discount', '- ' + enMoney(o.discount));
+      if (o.delivery_fee) line('Delivery (' + fmtNum(o.delivery_km) + ' km)', enMoney(o.delivery_fee));
+      else if (hasKm) line('Delivery (' + fmtNum(o.delivery_km) + ' km)', 'Free');
+      if (o.extra_fee) line('Extra fee', enMoney(o.extra_fee));
+      y += 4;
+    }
+
+    // total + payment
+    dash(y); y += 57;
+    txt(unpaid && !cancelled ? 'TOTAL DUE' : 'TOTAL', P, y, 'bold 28px ' + FONT, RC.purple);
+    var totalStr = pending ? 'After weighing' : enMoney(o.total);
+    txt(totalStr, W - P, y, fitFont(ctx, totalStr, 'bold', 44, W - 2 * P - (unpaid && !cancelled ? 200 : 130), 24), RC.purple, 'right');
+    y += 48;
+    var payText = (!cancelled && !unpaid && pay.split && Object.keys(pay.split).filter(function (k) { return pay.split[k] > 0; }).length >= 2)
+      ? Object.keys(pay.split).filter(function (k) { return pay.split[k] > 0; }).map(function (k) { return PAYM_EN[k]; }).join(' + ')
+      : cancelled ? (wasPaid ? (PAYM_EN[pay.method] || 'Paid') : 'Not paid') : (unpaid ? 'Awaiting payment' : (PAYM_EN[pay.method] || pay.method));
+    txt('Payment', P, y, '20px ' + FONT, RC.muted);
+    txt(payText, W - P, y, '20px ' + FONT, RC.purple, 'right');
+    if (cancelled && R.refund > 0) {
+      y += 34;
+      txt('Refunded', P, y, '20px ' + FONT, RC.muted);
+      txt('- ' + enMoney(R.refund), W - P, y, '20px ' + FONT, RC.purple, 'right');
+    }
+    y += 22;
+    ctx.fillStyle = cancelled ? RC.gray : (unpaid ? RC.red : RC.green); ctx.fillRect(P, y, W - 2 * P, 52);
+    txt(cancelled ? 'CANCELLED' : (unpaid ? 'UNPAID' : 'PAID'), W / 2, y + 36, 'bold 28px ' + FONT, '#FFFFFF', 'center');
+    y += 52 + (cancelled ? 40 : 48);
+
+    // estimate (tidak ditampilkan untuk pesanan dibatalkan)
+    var maxDur2 = maxDur;
+    if (!cancelled) {
+      var hasShoe = d.items.some(function (i) { return i.unit === 'pasang'; });
+      var estLabel, est;
+      if (partner) { estLabel = 'Status'; est = o.outlet_received_at ? 'Collected ' + enDate(o.outlet_received_at) : 'Collected'; }
+      else if (o.est_completion_at) { estLabel = 'Estimated ready in ' + (hasShoe ? '6-12 hours' : enDuration(maxDur2)); est = enDate(o.est_completion_at); }
+      else if (o.current_delivery_at) { estLabel = 'Estimated delivery'; est = enDate(o.current_delivery_at); }
+      else { estLabel = 'Estimated ready in ' + (hasShoe ? '6-12 hours' : enDuration(maxDur2)); est = 'Counted from when we receive your items'; }
+      txt(estLabel, P, y, '20px ' + FONT, RC.muted);
+      y += 36;
+      txt(est, P, y, fitFont(ctx, est, 'bold', 24, W - 2 * P, 14), RC.purple);
+      y += 62;
+    }
+
+    // footer
+    var f1 = cancelled ? 'This order has been cancelled.' : unpaid
+      ? (o.fulfillment === 'pickup_delivery' ? 'Please pay when your laundry is delivered.' : 'Please pay when you pick up your laundry.')
+      : (o.fulfillment === 'pickup_delivery' ? 'Keep this receipt for your records.' : 'Keep this receipt for laundry pick-up.');
+    var f2 = R.biz.receipt_footer || 'Thank you for choosing Dewata Clean.';
+    txt(f1, W / 2, y, fitFont(ctx, f1, '', 18, W - 2 * P, 12), RC.muted, 'center'); y += 28;
+    txt(f2, W / 2, y, fitFont(ctx, f2, '', 18, W - 2 * P, 12), RC.muted, 'center'); y += 28;
+    return y + 24;
+  }
+
+  function makeReceiptCanvas(R) {
+    var tmp = document.createElement('canvas'); tmp.width = 10; tmp.height = 10;
+    var h = layoutReceipt(tmp.getContext('2d'), R);
+    var cv = document.createElement('canvas');
+    cv.width = 1200; cv.height = Math.ceil(h * 2);
+    var ctx = cv.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 600, h);
+    layoutReceipt(ctx, R);
+    return cv;
+  }
+  DC.makeReceiptCanvas = makeReceiptCanvas;
+
+  function downloadBlob(blob, name) {
+    try {
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    } catch (e) {}
+  }
+  DC.downloadBlob = downloadBlob;
+
+  // Menampilkan gambar JPG langsung di dalam box.
+  // mode 'receipt' = nota lunas (unduh/kirim dicatat sebagai cetak nota)
+  // mode 'invoice' = nota tagihan belum bayar (tidak dicatat sebagai nota)
+  async function mountImage(box, d, mode) {
+    var invoice = mode === 'invoice', cancelled = mode === 'cancelled';
+    var wasPaid = !!d.payment && d.payment.status === 'lunas';
+    box.textContent = '';
+    box.appendChild(mk('h3', 'sec', cancelled ? 'Nota (Dibatalkan)' : invoice ? 'Nota Tagihan' : 'Nota'));
+    var status = mk('div', 'muted');
+    showLoading(status, cancelled ? 'Membuat nota...' : invoice ? 'Membuat nota tagihan...' : 'Membuat nota...');
+    box.appendChild(status);
+    var b = await DC.getBiz();
+    if (!b) { status.textContent = 'Gagal memuat pengaturan nota. Muat ulang halaman.'; return; }
+    var canvas;
+    try { canvas = makeReceiptCanvas({ d: d, biz: b, unpaid: invoice, cancelled: cancelled, refund: d.refund_total || 0 }); }
+    catch (e) { status.textContent = 'Gagal membuat gambar. Muat ulang halaman.'; return; }
+    var o = d.order, c = d.customer, waNum = digits(c.whatsapp);
+    var name = (cancelled ? 'nota-batal-' : invoice ? 'tagihan-' : 'nota-') + o.order_code + '.jpg';
+    var bizName = b.business_name || 'Dewata Clean';
+    var text = cancelled
+      ? 'Hello ' + c.full_name + ', your order ' + o.order_code + ' with ' + bizName + ' has been cancelled.' + (d.refund_total > 0 ? ' A refund of ' + enMoney(d.refund_total) + ' has been processed.' : '') + ' Thank you.'
+      : invoice
+      ? 'Hello ' + c.full_name + ', here is your invoice ' + o.order_code + ' from ' + bizName + ' (Total ' + enMoney(o.total) + ', UNPAID). Thank you!'
+      : 'Hello ' + c.full_name + ', thank you for choosing ' + bizName + '! Your receipt ' + o.order_code + ' (Total ' + enMoney(o.total) + ', PAID) is attached.';
+    if (!cancelled && !o.partner_property) {
+      var etxt = o.current_delivery_at ? 'Estimated delivery: ' + enDate(o.current_delivery_at) : o.est_completion_at ? 'Estimated ready: ' + enDate(o.est_completion_at) : '';
+      if (etxt) text += ' ' + etxt + '.';
+    }
+    var waUrl = waNum ? 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(text) : '';
+
+    var img = document.createElement('img');
+    img.className = 'rcimg'; img.alt = (cancelled ? 'Cancelled ' : invoice ? 'Invoice ' : 'Receipt ') + o.order_code;
+    img.src = canvas.toDataURL('image/jpeg', 0.92);
+    var wrap = mk('div'); wrap.style.textAlign = 'center'; wrap.style.marginTop = '8px';
+    wrap.appendChild(img);
+    status.textContent = cancelled ? 'Nota dengan tanda CANCELLED dibuat dari data pesanan ini.' : invoice ? 'Nota tagihan (belum bayar) dibuat dari data pesanan ini.' : 'Nota dibuat otomatis dari data pesanan ini.';
+    box.appendChild(wrap);
+
+    var hint = mk('div', 'muted'); hint.style.marginTop = '8px';
+    hint.textContent = 'Download JPG untuk menyimpan. Kirim ke WhatsApp membuka menu bagikan (di HP) atau chat pelanggan (di komputer).';
+    var bDl = mk('button', '', 'Download JPG'); bDl.type = 'button'; bDl.disabled = true;
+    var bSh = mk('button', 'ghost', 'Kirim ke WhatsApp'); bSh.type = 'button'; bSh.disabled = true;
+    box.appendChild(hint); box.appendChild(bDl); box.appendChild(bSh);
+
+    var blob = null, file = null;
+    canvas.toBlob(function (bl) {
+      blob = bl;
+      try { file = new File([bl], name, { type: 'image/jpeg' }); } catch (e) { file = null; }
+      bDl.disabled = false; bSh.disabled = false;
+    }, 'image/jpeg', 0.92);
+
+    // Hanya nota lunas yang dicatat sebagai cetak. Tidak mengubah pesanan maupun pembayaran.
+    function logPrint(action) {
+      if (invoice || (cancelled && !wasPaid)) return;
+      call('orders.logPrint', { order_id: o.order_id, action: action }).then(function (r) {
+        if (r.ok && r.data.print_no > 1) hint.textContent = 'Cetak ulang nota ke-' + r.data.print_no + ' tercatat.';
+      });
+    }
+
+    bDl.onclick = function () {
+      if (!blob) return;
+      downloadBlob(blob, name);
+      logPrint('download');
+      hint.textContent = 'Jika file tidak terunduh, tekan lama (HP) atau klik kanan (komputer) pada gambar, lalu pilih Simpan gambar.';
+    };
+
+    bSh.onclick = function () {
+      if (!blob) return;
+      var canShare = false;
+      try { canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+      function fallback() {
+        downloadBlob(blob, name);
+        if (waUrl) window.open(waUrl, '_blank');
+        hint.textContent = 'Chat WhatsApp pelanggan dibuka. Lampirkan gambar (ikon klip) dari file yang terunduh. Jika file tidak terunduh, simpan gambar dengan klik kanan atau tekan lama pada gambar di atas.';
+      }
+      logPrint('share');
+      if (canShare) {
+        navigator.share({ files: [file], text: text }).catch(function (e) {
+          if (!e || e.name !== 'AbortError') fallback();
+        });
+      } else {
+        fallback();
+      }
+    };
+  }
+  DC.mountReceipt = function (box, d) { return mountImage(box, d, 'receipt'); };
+  DC.mountInvoice = function (box, d) { return mountImage(box, d, 'invoice'); };
+  DC.mountCancelled = function (box, d) { return mountImage(box, d, 'cancelled'); };
+});
+</script>

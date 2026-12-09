@@ -1,0 +1,947 @@
+<style>
+  #btnSlNoAi:disabled { opacity:.55; cursor:not-allowed; }
+
+  .aiprev { margin:8px 0; } .aiprev img { max-width:100%; max-height:260px; border-radius:12px; border:1px solid var(--line,#ddd); display:block; margin-bottom:6px; }
+
+  .clk { cursor:pointer; }
+  #v-ordnew .bub { background:#fff; border:1px solid var(--line); border-left:5px solid var(--brand); border-radius:18px; padding:12px 14px 14px; margin-top:14px; box-shadow:0 2px 10px rgba(43,33,80,.07); }
+  #v-ordnew .bub > .bt { font-weight:800; font-size:14px; color:var(--brand); margin:0 0 2px; letter-spacing:.2px; }
+  #v-ordnew .bub.pt { border-left-color:#0f766e; } #v-ordnew .bub.pt > .bt { color:#0f766e; }
+  #v-ordnew .bub.tot { border-left-color:#2b2150; display:block; }
+  #v-ordnew .bub.tot > .bt { color:#2b2150; }
+  .ptcard { background:var(--brand3); border-radius:12px; padding:10px 12px; margin-top:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .ptcard .pn { font-weight:800; font-size:16px; color:#2b2150; }
+  .ptcard .wacopy { background:none; border:0; padding:2px 0; margin:0; font:inherit; font-weight:700; color:var(--brand); cursor:pointer; text-align:left; width:auto; box-shadow:none; }
+  .ptcard .miss { color:#a32a1d; font-size:13px; }
+  .chip { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--brand3); border-radius:10px; padding:10px 12px; margin-top:6px; }
+  .chip button.sm { background:#fff; }
+  .irow { border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:10px; }
+  .two { display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:8px; }
+  .dt3 { display:grid; grid-template-columns:1fr 82px 82px; gap:8px; }
+  .dt3 select { padding:12px 6px; }
+  .three { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-top:8px; }
+  .tot { display:flex; justify-content:space-between; padding:6px 0; font-size:15px; }
+  .tot.big { font-size:18px; font-weight:700; border-top:1px solid var(--line); margin-top:4px; padding-top:10px; }
+  .sec { margin:20px 0 0; font-size:15px; color:var(--brand); }
+  .hrow { border-top:1px solid var(--line); padding:10px 0; font-size:14px; }
+  a.wa { color:var(--brand); font-weight:600; }
+  .errbox { background:#FBE3E0; color:#a32a1d; border:1px solid #f0b8b1; border-radius:14px; padding:10px 14px; font-weight:600; margin-top:10px; }
+  #v-ordnew .bad { border-color:#c0392b !important; box-shadow:0 0 0 3px rgba(192,57,43,.18) !important; }
+  a.locl { color:#1a5fb4; font-weight:700; text-decoration:underline; text-decoration-color:rgba(26,95,180,.35); text-underline-offset:3px; }
+  a.locl:hover { text-decoration-color:#1a5fb4; }
+</style>
+
+<template id="tpl-sales">
+  <div id="v-cust" class="card hidden">
+    <div class="bar">
+      <h2>Pelanggan</h2>
+      <button id="btnSlCustAdd" class="sm cta hidden">+ Tambah</button>
+    </div>
+    <input id="slCustSearch" type="text" placeholder="Cari nama atau nomor WhatsApp">
+    <div id="slCustFilterWrap" class="hidden" style="margin-top:8px"><select id="slCustFilter"><option value="active">Pelanggan aktif</option><option value="deleted">Dihapus</option></select></div>
+    <div id="slCustMsg" class="msg" style="margin:6px 0 0;color:var(--brand)"></div>
+    <div id="slCustList"></div>
+    <button id="btnSlCustBack" class="ghost">Kembali</button>
+  </div>
+
+  <div id="v-custform" class="card hidden">
+    <h2 id="slCfTitle"></h2>
+    <label for="slCfName">Nama lengkap</label>
+    <input id="slCfName" type="text" maxlength="80">
+    <label for="slCfWa">WhatsApp (angka berapa pun)</label>
+    <input id="slCfWa" type="tel" placeholder="08xxxxxxxxxx atau +34...">
+    <label for="slCfAddr">Alamat (wajib diisi)</label>
+    <input id="slCfAddr" type="text" maxlength="300">
+    <label for="slCfNotes">Catatan (opsional)</label>
+    <input id="slCfNotes" type="text" maxlength="300">
+    <button id="btnSlCfSave">Simpan</button>
+    <button id="btnSlCfBack" class="ghost">Batal</button>
+    <div id="slCfMsg" class="msg"></div>
+  </div>
+
+  <div id="v-ai" class="card hidden">
+    <h2>✨ Isi otomatis dengan AI</h2>
+    <div class="muted">Tempel chat pelanggan atau screenshot WhatsApp (Ctrl+V). AI mengisi form; periksa lagi sebelum disimpan.</div>
+    <label for="slAiText">Teks chat</label>
+    <textarea id="slAiText" rows="6" maxlength="4000" placeholder="Tempel chat di sini"></textarea>
+    <label for="slAiImg">Screenshot (opsional)</label>
+    <input id="slAiImg" type="file" accept="image/*">
+    <div id="slAiPrev" class="aiprev hidden"><img id="slAiPrevImg" alt="Screenshot"><button type="button" id="btnSlAiClr" class="ghost">Hapus gambar</button></div>
+    <div class="muted">Tips: tekan Ctrl+V di mana saja pada halaman ini untuk menempel screenshot, atau seret gambar ke sini.</div>
+    <button id="btnSlAiGo">Baca dengan AI</button>
+    <button id="btnSlAiBack" class="ghost">Batal</button>
+    <div id="slAiMsg" class="msg"></div>
+  </div>
+
+  <div id="v-ordnew" class="card hidden">
+    <h2>Pesanan Baru</h2>
+    <button id="btnSlNoAi" class="ghost hidden">✨ Isi dengan AI</button>
+    <div id="slNoLoad"></div>
+    <div id="slNoBody">
+      <div class="seg" id="slNoMode">
+        <button type="button" data-mode="customer" aria-pressed="true">Pelanggan</button>
+        <button type="button" data-mode="partner" aria-pressed="false">Partner</button>
+      </div>
+
+      <div class="bub" id="slBubWho">
+        <div class="bt" id="slBubWhoT">👤 Pelanggan</div>
+        <div id="slCustBox">
+          <div id="slNoChosen" class="chip hidden"></div>
+          <div id="slNoFind">
+            <input id="slNoSearch" type="text" placeholder="Cari nama atau nomor WhatsApp">
+            <div id="slNoResults"></div>
+            <button id="btnSlNoNewCust" class="ghost">+ Pelanggan baru</button>
+          </div>
+        </div>
+        <div id="slPtCard" class="ptcard hidden"></div>
+      </div>
+
+      <div id="slNoCust">
+       <div class="bub">
+        <div class="bt">🧺 Layanan &amp; item</div>
+        <label for="slNoFul">Metode layanan</label>
+        <select id="slNoFul">
+          <option value="pickup_delivery">Pickup &amp; Delivery (kurir jemput dan antar)</option>
+          <option value="dropoff">Drop-off (pelanggan datang ke outlet)</option>
+        </select>
+
+        <label>Item</label>
+        <div id="slNoItems"></div>
+        <button id="btnSlNoAddItem" class="ghost">+ Tambah item</button>
+       </div>
+
+        <div id="slNoPickWrap" class="bub">
+          <div class="bt">🚚 Jadwal &amp; lokasi</div>
+          <label>Jadwal pickup: tanggal, jam, menit</label>
+          <div id="slNoPickBox"></div>
+          <label>Jadwal delivery</label>
+          <div id="slNoDelBox"></div>
+          <div id="slNoDelNote" class="muted" style="margin-top:6px"></div>
+          <div id="slNoDelAutoWrap" class="hidden" style="margin-top:8px"></div>
+          <label class="ck" id="slNoWbL"><input type="checkbox" id="slNoWb"> Jam di atas sudah waktu Bali (WITA), jangan dikonversi</label>
+          <div class="muted" id="slNoTz" style="margin-top:6px"></div>
+          <div id="slNoKmWrap" class="hidden">
+            <label for="slNoKm">Jarak antar-jemput</label>
+            <select id="slNoKm"></select>
+            <div id="slNoKmNote" class="muted" style="margin-top:6px"></div>
+          </div>
+          <label for="slNoLoc">Lokasi pickup (wajib)</label>
+          <input id="slNoLoc" type="text" maxlength="300" placeholder="Alamat atau nama hotel">
+          <label for="slNoMap">Link Google Maps (opsional)</label>
+          <input id="slNoMap" type="url" maxlength="300" placeholder="https://maps.app.goo.gl/...">
+        </div>
+
+        <div class="bub">
+          <div class="bt">📣 Asal pelanggan</div>
+          <label for="slNoSrc">Asal pelanggan (wajib)</label>
+          <select id="slNoSrc"></select>
+        </div>
+      </div>
+
+      <div id="slNoPart" class="hidden bub pt">
+        <div class="bt">🧺 Detail order partner</div>
+        <label for="slPtProp">Properti partner</label>
+        <select id="slPtProp"></select>
+        <div class="muted" id="slPtHint" style="margin-top:6px"></div>
+        <div class="muted" style="margin-top:4px"><a id="slPtMap" target="_blank" rel="noopener">Lihat lokasi di Google Maps</a></div>
+        <label for="slPtRoom" id="slPtRoomL">Nomor kamar</label>
+        <input id="slPtRoom" type="text" maxlength="30" placeholder="Contoh: 305">
+        <label for="slPtBags">Jumlah kantong</label>
+        <input id="slPtBags" type="text" inputmode="numeric" placeholder="Contoh: 3">
+        <label for="slPtPrice">Harga per kg (Rp) · tetap, sesuai Paket &amp; Harga</label>
+        <input id="slPtPrice" type="text" inputmode="numeric" readonly style="background:var(--brand3)">
+        <label for="slPtLoc">Lokasi (opsional)</label>
+        <input id="slPtLoc" type="text" maxlength="300">
+        <div class="muted" id="slPtInfo" style="margin-top:6px"></div>
+      </div>
+
+      <div class="bub">
+        <div class="bt">📝 Biaya &amp; catatan</div>
+        <label for="slNoExtra">Biaya tambahan (Rp)</label>
+        <input id="slNoExtra" type="text" inputmode="numeric" placeholder="0">
+        <label for="slNoNotes">Catatan pesanan (opsional)</label>
+        <input id="slNoNotes" type="text" maxlength="300">
+      </div>
+
+      <div class="bub" style="border-left-color:#2b2150">
+        <div class="bt" style="color:#2b2150">💰 Ringkasan</div>
+        <div class="tot"><span>Subtotal (sementara)</span><span id="slNoSub">Rp 0</span></div>
+        <div class="tot hidden" id="slNoFeeRow"><span id="slNoFeeL">Biaya antar</span><span id="slNoFee">Rp 0</span></div>
+        <div class="tot big"><span>Total (sementara)</span><span id="slNoTotal">Rp 0</span></div>
+        <div class="muted" style="margin-top:6px">Harga paket kiloan di atas adalah harga sementara. Pesanan wajib ditimbang dulu di outlet agar harga final (dibulatkan ke atas per kg; partner per 0,5 kg), baru bisa dilunasi atau diselesaikan. Diskon diisi saat menimbang. Pembayaran tanpa DP.</div>
+      </div>
+
+      <button id="btnSlNoSave">Simpan pesanan</button>
+      <button id="btnSlNoBack" class="ghost">Batal</button>
+    </div>
+    <div id="slNoMsg" class="msg"></div>
+  </div>
+</template>
+
+<script>
+dcModule('SalesView', function () {
+  var DC = window.DC = window.DC || {};
+  document.querySelector('.wrap').appendChild(document.getElementById('tpl-sales').content.cloneNode(true));
+  ['v-cust', 'v-custform', 'v-ordnew', 'v-ai'].forEach(function (v) { VIEWS.push(v); });
+
+  // ----- alat bersama (dipakai juga oleh OrdersView, ReceiptView, ExportView) -----
+  DC.FUL = { dropoff: 'Drop-off', pickup_delivery: 'Pickup & Delivery' };
+  DC.PAYM = { cash: 'Cash', transfer: 'Transfer', qris: 'QRIS' };
+  DC.isOwner = function () { return !!state.user && state.user.role === 'owner'; };
+  DC.isEditor = function () { return !!state.user && ['owner', 'admin'].indexOf(state.user.role) >= 0; };
+  DC.canSee = function () { return !!state.user && ['owner', 'admin', 'cs'].indexOf(state.user.role) >= 0; };
+  DC.digits = function (s) { return String(s).replace(/[^\d]/g, ''); };
+  DC.rp = function (n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); };
+  DC.dur = function (m) {
+    m = Number(m); var h = Math.floor(m / 60), mm = m % 60;
+    if (!h) return mm + ' menit';
+    return h + ' jam' + (mm ? ' ' + mm + ' menit' : '');
+  };
+  DC.fdate = function (iso) {
+    if (!iso) return '-';
+    try {
+      return new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA';
+    } catch (e) { return String(iso); }
+  };
+  DC.parseQty = function (s) { var n = Number(String(s).trim().replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
+  // "Lunas via Tunai" / "Lunas via Tunai + Transfer" (pembayaran campuran)
+  var PAYL = { cash: 'Tunai', qris: 'QRIS', transfer: 'Transfer' };
+  DC.payPill = function (st, method, split) {
+    if (st !== 'lunas') return mk('span', 'pill warn', 'Belum bayar');
+    var via = '';
+    if (split && typeof split === 'object') via = Object.keys(split).filter(function (k) { return split[k] > 0; }).map(function (k) { return PAYL[k] || k; }).join(' + ');
+    if (!via && method) via = PAYL[method] || method;
+    return mk('span', 'pill ok', via ? 'Lunas via ' + via : 'Lunas');
+  };
+
+  // ---- Lokasi yang bisa diklik (Google Maps, selalu diarahkan ke Bali) ----
+  // Pemindai pintar: bagian nama tempat dijadikan tautan; nomor kamar/unit tetap teks biasa.
+  DC.locSplit = function (s) {
+    s = String(s || '').trim();
+    var m = s.match(/^(.*?)[,;\-\u2013]?\s*\b((?:room|rm|kamar|kmr|unit|suite|lantai|lt|floor|villa\s*no|no|nomor|blok|block)\b\.?\s*[\w#\-\/]+.*)$/i);
+    if (m && m[1].trim()) return { addr: m[1].trim().replace(/[,;\-\u2013]\s*$/, ''), rest: m[2].trim() };
+    m = s.match(/^(.*),\s*([^,]*\d[^,]*)$/);
+    if (m && m[1].trim()) return { addr: m[1].trim(), rest: m[2].trim() };
+    m = s.match(/^(.*[A-Za-z]{3,}.*?)\s+([A-Za-z]?\d{2,5}[A-Za-z]?)$/);           // "HILTON NUSA DUA 3212"
+    if (m && m[1].trim()) return { addr: m[1].trim(), rest: m[2].trim() };
+    return { addr: s, rest: '' };
+  };
+  DC.mapsUrl = function (addr) {
+    var q = String(addr || '').trim();
+    if (!/bali|nusa dua|kuta|ubud|seminyak|canggu|jimbaran|sanur|uluwatu|ungasan|denpasar|legian/i.test(q)) q += ' Bali';
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q + ', Indonesia');
+  };
+  DC.locNode = function (loc, mapLink, noStop) {
+    var wrap = mk('span', 'locn');
+    var ls = DC.locSplit(loc);
+    if (!ls.addr) return wrap;
+    var a = mk('a', 'locl', '📍 ' + ls.addr);
+    a.href = /^https?:\/\//i.test(mapLink || '') ? mapLink : DC.mapsUrl(ls.addr);
+    a.target = '_blank'; a.rel = 'noopener';
+    a.title = 'Buka di Google Maps';
+    a.onclick = function (e) { e.stopPropagation(); };
+    wrap.appendChild(a);
+    if (ls.rest) wrap.appendChild(document.createTextNode(', ' + ls.rest));
+    return wrap;
+  };
+  DC.statusPill = function (st) {
+    var cls = st === 'Dibatalkan' ? 'bad' : st === 'Selesai' ? 'ok'
+      : (st === 'Siap Diambil' || st === 'Siap Diantar' || st === 'Sedang Diantar') ? 'warn' : '';
+    return mk('span', 'pill ' + cls, st);
+  };
+  DC.kv = function (label, value) {
+    var r = mk('div', 'hrow');
+    r.appendChild(mk('div', 'muted', label));
+    r.appendChild(mk('div', '', value));
+    return r;
+  };
+  var digits = DC.digits, rp = DC.rp, dur = DC.dur, parseQty = DC.parseQty;
+
+  var cust = [], pk = { services: [], packages: [] }, chosen = null, rows = [], partnerCust = null;
+  var custForm = { mode: 'create', id: null, fromOrder: false };
+  var custShowDeleted = false, custCacheDel = false, aiOn = null, aiDone = false;
+  var fees = { free_km: 1, per_km: 10000, scope: 'shoe' };
+
+  function isEditor() { return DC.isEditor(); }
+  function pkgById(id) { return pk.packages.filter(function (p) { return p.package_id === id; })[0]; }
+  function unitOf(sid) { var s = pk.services.filter(function (x) { return x.service_id === sid; })[0]; return s ? s.unit : ''; }
+
+  // ----- zona waktu: jam yang diisi dianggap zona HP (atau WITA bila dicentang), lalu dikonversi ke WITA -----
+  function p2(n) { return ('0' + n).slice(-2); }
+  function devOff() { return -new Date().getTimezoneOffset(); }
+  function zoff() { return $('slNoWb').checked ? 480 : devOff(); }
+  function zname(o) { return o === 420 ? 'WIB' : o === 480 ? 'WITA' : o === 540 ? 'WIT' : 'UTC' + (o >= 0 ? '+' : '-') + Math.abs(o / 60); }
+  function nowIn(off) {
+    var d = new Date(Date.now() + off * 60000);
+    return { date: d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()), hour: d.getUTCHours() };
+  }
+  function addDays(dateStr, n) {
+    var t = new Date(dateStr + 'T00:00:00Z');
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  }
+  function localToMs(str) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(str || '');
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : NaN;
+  }
+  function msToLocal(ms) {
+    var d = new Date(ms);
+    return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes());
+  }
+  // jam dinding di zona input -> jam dinding WITA (yang dipakai server)
+  function toWita(local) {
+    var ms = localToMs(local);
+    return isNaN(ms) ? '' : msToLocal(ms - zoff() * 60000 + 480 * 60000);
+  }
+  // tambah menit ke jam dinding, dibulatkan ke atas per 5 menit
+  function addMinutesLocal(str, mins) {
+    var ms = localToMs(str);
+    return isNaN(ms) ? '' : msToLocal(Math.ceil((ms + mins * 60000) / 300000) * 300000);
+  }
+
+  // ----- input tanggal + jam + menit (dropdown yang bisa di-scroll) -----
+  function dtField(box, withDefault) {
+    var d = document.createElement('input'); d.type = 'date';
+    var h = document.createElement('select'), m = document.createElement('select');
+    for (var i = 0; i < 24; i++) {
+      var o = document.createElement('option'); o.value = p2(i); o.textContent = o.value; h.appendChild(o);
+    }
+    for (var j = 0; j < 60; j += 5) {
+      var o2 = document.createElement('option'); o2.value = p2(j); o2.textContent = o2.value; m.appendChild(o2);
+    }
+    var wrap = mk('div', 'dt3');
+    wrap.appendChild(d); wrap.appendChild(h); wrap.appendChild(m);
+    box.appendChild(wrap);
+    var f = {
+      get: function () { return d.value ? d.value + 'T' + h.value + ':' + m.value : ''; },
+      set: function (local) {
+        var mt = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(local || '');
+        if (!mt) return;
+        d.value = mt[1]; h.value = mt[2]; m.value = mt[3];
+      },
+      lock: function (on) { [d, h, m].forEach(function (el) { el.disabled = !!on; }); },
+      onChange: function (fn) { [d, h, m].forEach(function (el) { el.addEventListener('change', fn); el.addEventListener('input', fn); }); },
+      clear: function () {
+        var t = nowIn(zoff());
+        d.min = t.date; d.max = addDays(t.date, 365);
+        d.value = withDefault ? t.date : '';
+        h.value = p2(Math.min(t.hour + 1, 23));
+        m.value = '00';
+      }
+    };
+    f.clear();
+    return f;
+  }
+  var dtPick = dtField($('slNoPickBox'), true), dtDel = dtField($('slNoDelBox'), false);
+  var delManual = false;
+
+  // Tagihan: sampai minimum ditagih minimum; di atas minimum dibulatkan ke atas. Partner: dibulatkan ke atas per 0,5 kg.
+  function billed(q, min, exact) {
+    q = Math.round(q * 100) / 100;
+    if (exact) return q <= min ? min : Math.ceil(q * 2 - 1e-9) / 2;
+    return q <= min ? min : Math.ceil(q - 1e-9);
+  }
+  DC.billed = billed;
+  function svcOf(p) { return pk.services.filter(function (x) { return x.service_id === p.service_id; })[0] || {}; }
+  function isPartnerPkg(p) { return svcOf(p).code === 'partner'; }
+
+  // Paket laundry: delivery = pickup + durasi paket terlama. Shoe Cleaning: hanya keterangan rentang 6-12 jam.
+  function orderKinds() {
+    var maxD = 0, shoe = false, laundry = false;
+    rows.forEach(function (r) {
+      var p = pkgById(r.sel.value);
+      if (!p) return;
+      var code = svcOf(p).code;
+      if (code === 'shoe_cleaning') shoe = true;
+      else { laundry = true; if (p.duration_minutes > maxD) maxD = p.duration_minutes; }
+    });
+    return { dur: maxD, shoe: shoe, laundry: laundry };
+  }
+
+  function hhmm(local) { return local ? local.slice(11, 16) : ''; }
+  function tzNote() {
+    var o = zoff(), pick = dtPick.get(), del = dtDel.get();
+    $('slNoWbL').classList.toggle('hidden', devOff() === 480);
+    var s = 'Zona waktu HP: ' + zname(devOff()) + '. ' + (o === 480 ? 'Jam diisi sebagai waktu Bali (WITA), tidak dikonversi.' : 'Jam yang diisi dikonversi otomatis ke WITA (Bali).');
+    if (o !== 480) {
+      if (pick) s += ' Pickup ' + hhmm(pick) + ' ' + zname(o) + ' = ' + hhmm(toWita(pick)) + ' WITA.';
+      if (del) s += ' Delivery ' + hhmm(del) + ' ' + zname(o) + ' = ' + hhmm(toWita(del)) + ' WITA.';
+    }
+    $('slNoTz').textContent = s;
+  }
+
+  function autoDelivery() {
+    var k = orderKinds(), note = $('slNoDelNote'), aw = $('slNoDelAutoWrap');
+    if (k.shoe) note.textContent = 'Shoe Cleaning: estimasi pengantaran 6-12 jam setelah barang diterima outlet. Isi jadwal delivery manual jika sudah pasti (boleh dikosongkan).';
+    else if (k.laundry) note.textContent = 'Jadwal delivery otomatis = jadwal pickup + ' + dur(k.dur) + ' (sesuai paket, tidak bisa diubah).';
+    else note.textContent = 'Pilih paket dulu, jadwal delivery akan terisi otomatis.';
+    var locked = k.laundry && !k.shoe;
+    if (locked) delManual = false;
+    dtDel.lock(locked);
+    aw.classList.toggle('hidden', !(delManual && k.laundry && !k.shoe));
+    if (!delManual) {
+      var pick = dtPick.get();
+      if (k.shoe || !k.laundry || !pick) dtDel.clear();
+      else dtDel.set(addMinutesLocal(pick, k.dur));
+    }
+    tzNote();
+  }
+  dtPick.onChange(function () { autoDelivery(); });
+  dtDel.onChange(function () { delManual = true; autoDelivery(); });
+  $('slNoWb').onchange = function () { dtPick.clear(); dtDel.clear(); delManual = false; autoDelivery(); };
+  (function () {
+    var b = smallBtn('Atur otomatis lagi', function () { delManual = false; autoDelivery(); });
+    $('slNoDelAutoWrap').appendChild(b);
+  })();
+
+  // ----- tombol Pelanggan di menu -----
+  var bCust = mk('button', 'ghost', 'Pelanggan');
+  bCust.classList.add('hidden');
+  $('v-home').insertBefore(bCust, $('btnUsers'));
+  DC.custBtn = bCust;
+  HOME_HOOKS.push(function () { bCust.classList.toggle('hidden', !DC.canSee()); });
+  bCust.onclick = function () { DC.openCust(); };
+  $('btnSlCustBack').onclick = function () { goHome(); };
+
+  // ================= PELANGGAN =================
+  DC.openCust = async function (msg, soft) {
+    var owner = DC.isOwner();
+    if (!owner) custShowDeleted = false;
+    $('slCustFilterWrap').classList.toggle('hidden', !owner);
+    $('slCustFilter').value = custShowDeleted ? 'deleted' : 'active';
+    $('slCustMsg').textContent = msg || '';
+    // Tampilkan daftar yang sudah ada dulu (langsung muncul), lalu segarkan diam-diam di belakang.
+    var cached = !!(cust && cust.length) && custCacheDel === custShowDeleted;
+    if (soft || cached) renderCust(); else showLoading($('slCustList'));
+    $('btnSlCustAdd').classList.toggle('hidden', !isEditor() || custShowDeleted);
+    show('v-cust');
+    if (soft === 'nofetch') return;
+    var want = custShowDeleted;
+    var r = await call('customers.list', { deleted: want }, { quiet: soft || cached });
+    if (!r.ok) { if (!cached) $('slCustList').textContent = ''; handleErr(r, 'slCustMsg'); return; }
+    if (want !== custShowDeleted) return;
+    cust = r.data; custCacheDel = want;
+    renderCust();
+  };
+  $('slCustFilter').onchange = function () { custShowDeleted = this.value === 'deleted'; DC.openCust(); };
+
+  function matchCust(c, q) {
+    q = q.trim().toLowerCase();
+    if (!q) return true;
+    var qd = digits(q);
+    return c.full_name.toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && c.whatsapp.indexOf(qd) >= 0);
+  }
+
+  function renderCust() {
+    var box = $('slCustList'); box.textContent = '';
+    var list = cust.filter(function (c) { return matchCust(c, $('slCustSearch').value); });
+    if (!list.length) { box.appendChild(mk('p', 'muted', custShowDeleted ? 'Tidak ada pelanggan yang dihapus.' : 'Tidak ada pelanggan.')); return; }
+    list.slice(0, 100).forEach(function (c) {
+      var row = mk('div', 'urow' + (custShowDeleted ? ' off' : ''));
+      row.appendChild(mk('strong', '', c.full_name));
+      row.appendChild(mk('div', 'muted', c.whatsapp + (c.address ? ' · ' + c.address : '')));
+      if (c.notes) row.appendChild(mk('div', 'muted', 'Catatan: ' + c.notes));
+      row.appendChild(mk('div', 'muted', c.order_count + ' pesanan' + (c.open_orders ? ', ' + c.open_orders + ' masih berjalan' : '')));
+      if (custShowDeleted && c.delete_reason) row.appendChild(mk('div', 'muted', 'Alasan hapus: ' + c.delete_reason));
+      var acts = mk('div', 'acts');
+      if (custShowDeleted) {
+        acts.appendChild(smallBtn('Pulihkan', function () { askRestoreCust(c); }));
+      } else if (isEditor()) {
+        acts.appendChild(smallBtn('Buat pesanan', function () { DC.openNewOrder(c); }));
+        acts.appendChild(smallBtn('Edit', function () { openCustForm('edit', c, false); }));
+        if (DC.isOwner()) acts.appendChild(smallBtn('Hapus', function () { askDeleteCust(c); }, 'dng'));
+      }
+      if (acts.childNodes.length) row.appendChild(acts);
+      box.appendChild(row);
+    });
+    if (list.length > 100) box.appendChild(mk('p', 'muted', 'Menampilkan 100 pertama. Persempit pencarian.'));
+  }
+
+  function askDeleteCust(c) {
+    DC.askReason({
+      title: 'Hapus pelanggan', danger: true,
+      text: 'Pelanggan ' + c.full_name + ' disembunyikan dari daftar dan pencarian. Pesanan lamanya tetap tersimpan lengkap dengan nama ini. Nomor WhatsApp-nya bisa dipakai lagi untuk pelanggan baru, dan datanya bisa dipulihkan lewat filter "Dihapus".' +
+        (c.open_orders > 0 ? ' PERHATIAN: masih ada ' + c.open_orders + ' pesanan berjalan atas nama pelanggan ini.' : ''),
+      needReason: false, go: 'Hapus pelanggan',
+      run: function () { return call('customers.delete', { customer_id: c.customer_id }); },
+      done: function () { cust = (cust || []).filter(function (x) { return x.customer_id !== c.customer_id; }); DC.openCust('Pelanggan ' + c.full_name + ' dihapus.', 'nofetch'); },
+      back: function () { DC.openCust(); }
+    });
+  }
+
+  function askRestoreCust(c) {
+    DC.askReason({
+      title: 'Pulihkan pelanggan', text: 'Pelanggan ' + c.full_name + ' dikembalikan ke daftar aktif.',
+      needReason: false, go: 'Pulihkan',
+      run: function () { return call('customers.restore', { customer_id: c.customer_id }); },
+      done: function () { custShowDeleted = false; DC.openCust('Pelanggan ' + c.full_name + ' dipulihkan.'); },
+      back: function () { DC.openCust(); }
+    });
+  }
+  $('slCustSearch').oninput = renderCust;
+  $('btnSlCustAdd').onclick = function () { openCustForm('create', null, false); };
+
+  function openCustForm(mode, c, fromOrder, isPartner) {
+    custForm = { mode: mode, id: c ? c.customer_id : null, fromOrder: !!fromOrder, partner: !!isPartner };
+    $('slCfName').readOnly = !!isPartner;
+    $('slCfTitle').textContent = mode === 'create' ? 'Pelanggan baru' : 'Edit pelanggan';
+    $('slCfName').value = c ? c.full_name : '';
+    $('slCfWa').value = c ? c.whatsapp : '';
+    $('slCfAddr').value = c ? c.address : '';
+    $('slCfNotes').value = c ? c.notes : '';
+    $('slCfMsg').textContent = '';
+    show('v-custform');
+  }
+  $('btnSlCfBack').onclick = function () { if (custForm.fromOrder) show('v-ordnew'); else DC.openCust(); };
+
+  $('btnSlCfSave').onclick = async function () {
+    var b = this; $('slCfMsg').textContent = '';
+    var payload = { full_name: $('slCfName').value, whatsapp: $('slCfWa').value, address: $('slCfAddr').value, notes: $('slCfNotes').value };
+    if (payload.full_name.trim().length < 2) { $('slCfMsg').textContent = 'Nama pelanggan wajib diisi.'; return; }
+    if (!digits(payload.whatsapp)) { $('slCfMsg').textContent = 'Nomor WhatsApp wajib diisi.'; return; }
+    if (!payload.address.trim()) { $('slCfMsg').textContent = 'Alamat wajib diisi. Pelanggan tidak bisa disimpan tanpa alamat.'; return; }
+    busy(b, true, 'Menyimpan...');
+    var r;
+    if (custForm.mode === 'create') r = await call('customers.create', payload);
+    else { payload.customer_id = custForm.id; r = await call('customers.update', payload); }
+    busy(b, false, 'Simpan');
+    if (!r.ok) { handleErr(r, 'slCfMsg'); return; }
+    if (custForm.partner) { partnerCust = r.data; renderPartnerCard(); show('v-ordnew'); }
+    else if (custForm.fromOrder) {
+      if (custForm.mode === 'create') cust.push(r.data);
+      else cust = cust.map(function (c) { return c.customer_id === r.data.customer_id ? r.data : c; });
+      chosen = r.data; renderChosen(); show('v-ordnew');
+    } else {
+      DC.openCust(custForm.mode === 'create' ? 'Pelanggan ditambahkan.' : 'Perubahan disimpan.');
+    }
+  };
+
+  // ================= PESANAN BARU =================
+  var orderMode = 'customer', sources = [], partnerCfg = { props: {}, map: '' }, lastLocAuto = '';
+
+  function partnerPkg() { return pk.packages.filter(isPartnerPkg)[0]; }
+
+  // Ongkir antar-jemput: gratis sampai batas km, lebih dari itu tarif per kelipatan km (aturan dari Pengaturan).
+  function feeFor(km, hasShoe) {
+    if (!(km > 0)) return 0;
+    if (fees.scope === 'shoe' && !hasShoe) return 0;
+    return fees.per_km * Math.max(0, Math.ceil(km - fees.free_km - 1e-9));
+  }
+  function renderKmOptions() {
+    var h = '<option value="">Pilih jarak antar</option>';
+    if (fees.free_km > 0) h += '<option value="' + fees.free_km + '">Sampai ' + fees.free_km + ' km: gratis</option>';
+    for (var i = 1; i <= 25; i++) h += '<option value="' + (fees.free_km + i) + '">Sampai ' + (fees.free_km + i) + ' km: +' + rp(fees.per_km * i) + '</option>';
+    $('slNoKm').innerHTML = h;
+  }
+  $('slNoKm').onchange = function () { recalc(); };
+
+  // Data form (paket, pelanggan, tarif) disimpan di browser: form terbuka seketika, lalu disegarkan diam-diam.
+  var fdCache = null, fdAt = 0, fdBusy = null;
+  DC.prefetchForm = function (soft) {
+    if (fdBusy) return fdBusy;
+    if (soft && fdCache && Date.now() - fdAt < 120000) return Promise.resolve();
+    fdBusy = call('orders.formData', {}, { quiet: true }).then(function (r) {
+      fdBusy = null; if (r && r.ok) { fdCache = r.data; fdAt = Date.now(); } return r;
+    });
+    return fdBusy;
+  };
+  DC.dropFormCache = function () { fdCache = null; };
+  DC.openNewOrder = async function (preset) {
+    $('slNoMsg').textContent = '';
+    $('slNoBody').classList.add('hidden');
+    var warm = fdCache && Date.now() - fdAt < 600000 ? fdCache : null;
+    if (!warm) showLoading($('slNoLoad'), 'Menyiapkan form...');
+    show('v-ordnew');
+    var r;
+    if (warm) { r = { ok: true, data: warm }; DC.prefetchForm(); }
+    else r = await (fdBusy || call('orders.formData'));
+    if (r.ok && !warm) { fdCache = r.data; fdAt = Date.now(); }
+    $('slNoLoad').textContent = '';
+    if (!r.ok) { handleErr(r, 'slNoMsg'); return; }
+    partnerCust = r.data.partner_customer || null; pk = r.data.packages; cust = r.data.customers; fees = r.data.fees; sources = r.data.sources; partnerCfg = r.data.partner;
+    $('slNoBody').classList.remove('hidden');
+    aiOn = !!r.data.ai; aiDone = false; aiLock(); $('slAiText').value = ''; $('slAiImg').value = ''; aiShow(null);
+    $('btnSlNoAi').classList.toggle('hidden', !r.data.ai);
+    chosen = preset || null;
+    $('slNoSearch').value = '';
+    $('slNoFul').value = 'pickup_delivery';
+    $('slNoPickWrap').classList.remove('hidden');
+    $('slNoWb').checked = true;
+    dtPick.clear(); dtDel.clear(); delManual = false;
+    $('slNoExtra').value = ''; $('slNoMap').value = ''; $('slNoNotes').value = '';
+    $('slNoLoc').value = ''; lastLocAuto = '';
+    $('slNoSrc').innerHTML = '<option value="">Pilih asal pelanggan</option>' + sources.map(function (s) { return '<option>' + s + '</option>'; }).join('');
+    if (sources.indexOf('Google Ads') >= 0) $('slNoSrc').value = 'Google Ads';
+    $('slPtProp').innerHTML = Object.keys(partnerCfg.props).map(function (k) { return '<option>' + k + '</option>'; }).join('');
+    $('slPtMap').href = partnerCfg.map;
+    ['slPtRoom', 'slPtBags', 'slPtLoc'].forEach(function (id) { $(id).value = ''; });
+    var pp = partnerPkg(); $('slPtPrice').value = pp ? String(pp.unit_price) : '';
+    $('slPtLoc').placeholder = 'Kosongkan untuk memakai lokasi The Peak Villas';
+    renderKmOptions();
+    kmBack(); $('slNoItems').textContent = ''; rows = [];
+    addItemRow();
+    renderChosen();
+    setMode('customer');
+  };
+
+  function setMode(m) {
+    orderMode = m;
+    [].forEach.call($('slNoMode').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+    $('slNoCust').classList.toggle('hidden', m !== 'customer');
+    $('slNoPart').classList.toggle('hidden', m !== 'partner');
+    $('slCustBox').classList.toggle('hidden', m === 'partner');
+    $('slPtCard').classList.toggle('hidden', m !== 'partner');
+    $('slBubWhoT').textContent = m === 'partner' ? '🏢 Partner' : '👤 Pelanggan';
+    $('slBubWho').classList.toggle('pt', m === 'partner');
+    if (m === 'partner') { renderPartnerCard(); onPropChange(); }
+    recalc();
+  }
+  [].forEach.call($('slNoMode').querySelectorAll('button'), function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
+
+  function onPropChange() {
+    var c = partnerCfg.props[$('slPtProp').value] || {};
+    $('slPtHint').textContent = c.bag ? 'Kantong ' + c.bag + ', PIC ' + c.pic + '. Barang bernoda tetap di kantong TREATMENT, kirim foto.' : '';
+    $('slPtRoomL').textContent = c.room ? 'Nomor kamar (wajib, tulis di label kantong)' : 'Nomor kamar (opsional)';
+  }
+  $('slPtProp').onchange = function () { onPropChange(); recalc(); };
+  ['slPtBags', 'slPtPrice'].forEach(function (id) { $(id).oninput = function () { recalc(); }; });
+
+  function renderPartnerCard() {
+    var box = $('slPtCard'); box.textContent = '';
+    if (!partnerCust) { box.appendChild(mk('div', 'miss', 'Data partner belum termuat. Muat ulang halaman.')); return; }
+    var left = mk('div');
+    left.appendChild(mk('div', 'pn', partnerCust.full_name));
+    var wa = digits(partnerCust.whatsapp);
+    if (wa) {
+      var a = mk('button', 'wacopy', '📞 ' + partnerCust.whatsapp); a.type = 'button'; a.title = 'Ketuk untuk menyalin nomor';
+      a.onclick = function () { DC.copyText(wa, 'Nomor Ter-copy'); };
+      var w = mk('div'); w.appendChild(a); left.appendChild(w);
+    } else left.appendChild(mk('div', 'miss', '📞 Nomor WhatsApp belum diisi'));
+    left.appendChild(mk('div', partnerCust.address ? 'muted' : 'miss', '📍 ' + (partnerCust.address || 'Alamat belum diisi')));
+    var acts = mk('div', 'acts'); acts.style.marginTop = '0';
+    acts.appendChild(smallBtn('Edit', function () { openCustForm('edit', partnerCust, true, true); }));
+    box.appendChild(left); box.appendChild(acts);
+  }
+
+  function renderChosen() {
+    var box = $('slNoChosen'); box.textContent = '';
+    if (chosen) {
+      var left = mk('div');
+      left.appendChild(mk('strong', '', chosen.full_name));
+      left.appendChild(mk('div', 'muted', chosen.whatsapp));
+      left.appendChild(mk('div', 'muted', chosen.address ? chosen.address : 'Alamat belum diisi'));
+      var acts = mk('div', 'acts'); acts.style.marginTop = '0';
+      acts.appendChild(smallBtn('Edit', function () { openCustForm('edit', chosen, true); }));
+      acts.appendChild(smallBtn('Ganti', function () { chosen = null; renderChosen(); }));
+      box.appendChild(left); box.appendChild(acts);
+      // lokasi pickup bawaan = alamat pelanggan (boleh diganti untuk turis yang menginap di tempat lain)
+      var cur = $('slNoLoc').value.trim();
+      if (!cur || cur === lastLocAuto) { $('slNoLoc').value = chosen.address || ''; lastLocAuto = chosen.address || ''; }
+    }
+    box.classList.toggle('hidden', !chosen);
+    $('slNoFind').classList.toggle('hidden', !!chosen);
+    renderResults();
+  }
+
+  function renderResults() {
+    var box = $('slNoResults'); box.textContent = '';
+    var q = $('slNoSearch').value;
+    if (!q.trim()) return;
+    var list = cust.filter(function (c) { return matchCust(c, q); }).slice(0, 6);
+    if (!list.length) { box.appendChild(mk('p', 'muted', 'Tidak ditemukan. Gunakan tombol Pelanggan baru.')); return; }
+    list.forEach(function (c) {
+      var row = mk('div', 'urow clk');
+      row.appendChild(mk('strong', '', c.full_name));
+      row.appendChild(mk('div', 'muted', c.whatsapp));
+      row.onclick = function () { chosen = c; renderChosen(); };
+      box.appendChild(row);
+    });
+  }
+  $('slNoSearch').oninput = renderResults;
+  $('btnSlNoNewCust').onclick = function () { openCustForm('create', null, true); };
+  $('slNoFul').onchange = function () { $('slNoPickWrap').classList.toggle('hidden', this.value !== 'pickup_delivery'); recalc(); };
+  $('btnSlNoBack').onclick = function () { DC.openOrders(); };
+
+  function addItemRow() {
+    var el = mk('div', 'irow');
+    var sel = document.createElement('select');
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Pilih paket...'; sel.appendChild(o0);
+    pk.services.filter(function (s) { return s.code !== 'partner'; }).forEach(function (s) {
+      var g = document.createElement('optgroup'); g.label = s.name + ' (per ' + s.unit + ')';
+      pk.packages.filter(function (p) { return p.service_id === s.service_id; }).forEach(function (p) {
+        var o = document.createElement('option');
+        o.value = p.package_id;
+        o.textContent = p.name + ' - ' + rp(p.unit_price) + '/' + s.unit + (p.min_qty > 1 ? ' (min ' + p.min_qty + ' ' + s.unit + ')' : '');
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    });
+    var qty = document.createElement('input');
+    qty.type = 'text'; qty.setAttribute('inputmode', 'decimal'); qty.placeholder = 'Jumlah';
+    qty.classList.add('hidden');
+    var price = document.createElement('input');
+    price.type = 'text'; price.readOnly = true; price.classList.add('hidden');   // harga mengikuti Paket & Harga, tidak bisa diubah
+    var grid = mk('div', 'three');
+    price.style.gridColumn = 'span 1';
+    grid.appendChild(qty); grid.appendChild(price);
+    var info = mk('div', 'muted'); info.style.marginTop = '6px';
+    var row = { el: el, sel: sel, qty: qty, price: price, info: info };
+    grid.appendChild(smallBtn('Hapus', function () {
+      rows = rows.filter(function (r) { return r !== row; });
+      kmBack(); el.remove(); recalc();
+    }));
+    sel.onchange = function () {
+      var p = pkgById(sel.value);
+      qty.placeholder = p ? 'Jumlah (' + unitOf(p.service_id) + ')' : 'Jumlah';
+      qty.classList.toggle('hidden', !p || unitOf(p.service_id) === 'kg');
+      if (p && unitOf(p.service_id) === 'kg') qty.value = '';
+      price.value = p ? String(p.unit_price) : '';
+      recalc();
+    };
+    qty.oninput = recalc; price.oninput = recalc;
+    el.appendChild(sel); el.appendChild(grid); el.appendChild(info);
+    $('slNoItems').appendChild(el);
+    rows.push(row);
+  }
+  $('btnSlNoAddItem').onclick = function () { addItemRow(); };
+    $('slNoExtra').oninput = recalc;
+
+  function kmApplies() {
+    var k = orderKinds();
+    return orderMode === 'customer' && $('slNoFul').value === 'pickup_delivery' && (fees.scope === 'all' ? (k.shoe || k.laundry) : k.shoe);
+  }
+  // Kolom jarak/ongkir dipindah tepat di bawah item Shoe Cleaning (atau item terakhir bila tarif berlaku untuk semua layanan).
+  var kmWrapEl = $('slNoKmWrap'), kmHome = document.createComment('km-home');
+  kmWrapEl.parentNode.insertBefore(kmHome, kmWrapEl);
+  function kmBack() { if (kmHome.parentNode && kmWrapEl.parentNode !== kmHome.parentNode) kmHome.parentNode.insertBefore(kmWrapEl, kmHome.nextSibling); }
+  function kmPlace() {
+    var target = null;
+    rows.forEach(function (r) { var p = pkgById(r.sel.value); if (p && svcOf(p).code === 'shoe_cleaning') target = r; });
+    if (!target && fees.scope === 'all') rows.forEach(function (r) { if (pkgById(r.sel.value)) target = r; });
+    if (target) { if (kmWrapEl.parentNode !== target.el) target.el.appendChild(kmWrapEl); } else kmBack();
+  }
+  function updateKm() {
+    var k = orderKinds(), applies = kmApplies();
+    $('slNoKmWrap').classList.toggle('hidden', !applies);
+    if (!applies) { kmBack(); $('slNoKm').value = ''; $('slNoKmNote').textContent = ''; return 0; }
+    kmPlace();
+    var km = Number($('slNoKm').value) || 0, fee = feeFor(km, k.shoe);
+    $('slNoKmNote').textContent = 'Gratis antar-jemput sampai ' + fees.free_km + ' km. Lebih dari itu +' + rp(fees.per_km) + ' per kelipatan km.' +
+      (km ? ' Jarak sampai ' + km + ' km: ' + (fee ? 'ongkir ' + rp(fee) : 'gratis') + '.' : '');
+    return fee;
+  }
+
+  function recalc() {
+    var sub = 0, fee = 0;
+    if (orderMode === 'partner') {
+      var pp0 = partnerPkg(), bags = parseInt(digits($('slPtBags').value) || '0', 10);
+      sub = pp0 ? Math.round(Number(digits($('slPtPrice').value) || 0) * pp0.min_qty) : 0;
+      $('slPtInfo').textContent = bags ? bags + ' kantong. Berat ditimbang di outlet (total kg, ditagih dibulatkan ke atas per 0,5 kg). Tanpa estimasi selesai otomatis; atur estimasi antar manual di detail pesanan.' : 'Isi jumlah kantong.';
+    } else {
+      autoDelivery();
+      fee = updateKm();
+      rows.forEach(function (r) {
+        var p = pkgById(r.sel.value), q = parseQty(r.qty.value);
+        if (!p) { r.info.textContent = ''; return; }
+        var u = unitOf(p.service_id);
+        if (u === 'kg') {
+          var pr0 = Number(digits(r.price.value) || 0), l0 = Math.round(pr0 * p.min_qty);
+          sub += l0;
+          r.info.textContent = 'Harga paket ' + rp(pr0) + '/kg · sementara ' + rp(l0) + ' (minimum ' + p.min_qty + ' kg) · WAJIB ditimbang untuk harga final · ' + dur(p.duration_minutes);
+          return;
+        }
+        if (!q) { r.info.textContent = 'Minimum ' + p.min_qty + ' ' + u + ' · ' + dur(p.duration_minutes); return; }
+        var b = billed(q, p.min_qty, false), pr = Number(digits(r.price.value) || 0), line = Math.round(pr * b);
+        sub += line;
+        r.info.textContent = rp(line) + (b !== q ? ' · ditagih ' + b + ' ' + u + (q <= p.min_qty ? ' (minimum)' : ' (dibulatkan ke atas)') : '') + ' · ' + dur(p.duration_minutes);
+      });
+    }
+    var disc = 0, extra = Number(digits($('slNoExtra').value) || 0);
+    $('slNoSub').textContent = rp(sub);
+    $('slNoFeeRow').classList.toggle('hidden', !(kmApplies() && Number($('slNoKm').value) > 0));
+    $('slNoFeeL').textContent = 'Biaya antar' + (Number($('slNoKm').value) > 0 ? ' (sampai ' + Number($('slNoKm').value) + ' km)' : '');
+    $('slNoFee').textContent = fee ? rp(fee) : 'Gratis';
+    $('slNoTotal').textContent = rp(Math.max(sub - disc + extra + fee, 0));
+  }
+
+  // Tampilkan kesalahan dengan jelas: pesan merah di dekat tombol, kolom yang salah diberi bingkai merah dan digulir ke layar.
+  function fail(msg, el) {
+    var m = $('slNoMsg');
+    m.textContent = '⚠ ' + msg; m.classList.add('errbox');
+    [].forEach.call(document.querySelectorAll('#v-ordnew .bad'), function (x) { x.classList.remove('bad'); });
+    var t = el || m;
+    if (el) { el.classList.add('bad'); try { el.focus({ preventScroll: true }); } catch (e) {} }
+    try { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    return false;
+  }
+  function clearFail() { $('slNoMsg').textContent = ''; $('slNoMsg').classList.remove('errbox'); [].forEach.call(document.querySelectorAll('#v-ordnew .bad'), function (x) { x.classList.remove('bad'); }); }
+  $('btnSlNoSave').onclick = async function () {
+    var b = this; clearFail();
+    if (orderMode !== 'partner' && !chosen) { fail('Pelanggan belum dipilih. Pilih atau tambah pelanggan di bagian atas form.', $('slNoSearch')); return; }
+    var extra = Number(digits($('slNoExtra').value) || 0), payload;
+    if (orderMode === 'partner') {
+      var pp = partnerPkg();
+      if (!pp) { fail('Paket partner belum tersedia. Muat ulang halaman atau hubungi Owner.'); return; }
+      var prop = $('slPtProp').value, cfg = partnerCfg.props[prop] || {}, room = $('slPtRoom').value.trim();
+      var bags = parseInt(digits($('slPtBags').value) || '0', 10);
+      if (cfg.room && !room) { fail('Nomor kamar belum diisi (dipakai untuk label kantong).', $('slPtRoom')); return; }
+      if (!(bags >= 1 && bags <= 200)) { fail('Jumlah kantong belum benar. Isi angka 1 sampai 200.', $('slPtBags')); return; }
+      payload = {
+        partner: { property: prop, room: room, bags: bags },
+        items: [{ package_id: pp.package_id }],
+        location: $('slPtLoc').value.trim(), extra_fee: extra, notes: $('slNoNotes').value
+      };
+    } else {
+      var ful = $('slNoFul').value;
+      if (ful === 'pickup_delivery') {
+        if (!$('slNoLoc').value.trim()) { fail('Lokasi pickup belum diisi. Tulis alamat atau nama hotel.', $('slNoLoc')); return; }
+        if (!dtPick.get()) { fail('Tanggal jadwal pickup belum diisi.'); return; }
+      }
+      if (!$('slNoSrc').value) { fail('Asal pelanggan belum dipilih.', $('slNoSrc')); return; }
+      var items = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r.sel.value) { if (r.qty.value.trim()) { fail('Item ke-' + (i + 1) + ': paket belum dipilih (jumlah sudah terisi).', r.sel); return; } if (rows.length === 1) { fail('Belum ada item. Pilih paket di bagian Item.', r.sel); return; } continue; }
+        var isKg = unitOf(pkgById(r.sel.value).service_id) === 'kg';
+        if (!isKg && !parseQty(r.qty.value)) { var pn = pkgById(r.sel.value); fail('Item ke-' + (i + 1) + ' (' + pn.name + '): jumlah ' + unitOf(pn.service_id) + ' belum diisi. Isi angka lebih dari 0, misalnya 1.', r.qty); return; }
+        var ps = digits(r.price.value);
+        items.push({ package_id: r.sel.value, quantity: isKg ? undefined : parseQty(r.qty.value) });
+      }
+      if (!items.length) { fail('Belum ada item. Pilih paket di bagian Item.'); return; }
+      if (ful === 'pickup_delivery' && kmApplies() && !$('slNoKm').value) { fail('Jarak antar-jemput belum dipilih (di bawah item Shoe Cleaning).', $('slNoKm')); return; }
+      var pickup = ful === 'pickup_delivery' ? toWita(dtPick.get()) : '', delivery = ful === 'pickup_delivery' && dtDel.get() ? toWita(dtDel.get()) : '';
+      payload = {
+        customer_id: chosen.customer_id, fulfillment: ful, items: items, extra_fee: extra, notes: $('slNoNotes').value,
+        map_link: ful === 'pickup_delivery' ? $('slNoMap').value.trim() : '',
+        source: $('slNoSrc').value, location: ful === 'pickup_delivery' ? $('slNoLoc').value.trim() : '',
+        distance_km: ful === 'pickup_delivery' && kmApplies() ? Number($('slNoKm').value) : '',
+        pickup_scheduled: pickup, delivery_scheduled: delivery
+      };
+    }
+    busy(b, true, 'Menyimpan...');
+    var res = await call('orders.create', payload);
+    busy(b, false, 'Simpan pesanan');
+    if (!res.ok) { handleErr(res, 'slNoMsg'); if (res.error && res.error.code !== 'AUTH') fail(res.error.message); return; }
+    DC.showDetail(res.data, 'Pesanan berhasil dibuat.');
+  };
+
+  // ================= ISI OTOMATIS DENGAN AI (khusus Owner) =================
+  var AI_USED = 'AI sudah dipakai untuk form ini, jadi tidak dibuka lagi supaya tidak boros token. Periksa dan ubah form secara manual, atau buat pesanan baru untuk memakai AI lagi.';
+  function aiLock() {
+    var b = $('btnSlNoAi'); b.disabled = aiDone;
+    b.textContent = aiDone ? '✨ Form sudah diisi AI' : '✨ Isi dengan AI';
+  }
+  function openAi() {
+    if (aiDone) { $('slNoMsg').textContent = AI_USED; return; }
+    $('slAiMsg').textContent = '';   // teks dan gambar yang sudah ditempel tetap ada kalau dialog dibuka lagi
+    $('btnSlAiGo').disabled = aiOn === false;
+    if (aiOn === false) $('slAiMsg').textContent = 'Asisten AI belum aktif. Owner perlu mengisi GEMINI_KEY di Apps Script (Project Settings → Script Properties), lalu deploy versi baru.';
+    show('v-ai');
+  }
+  $('btnSlNoAi').onclick = openAi;
+  // Ikon ✨ mengambang (khusus Owner): dari halaman mana pun, buka form pesanan lalu dialog AI.
+  window.DC_AI = async function () {
+    if (!DC.isOwner()) return;
+    if (!$('v-ordnew').classList.contains('hidden') && aiOn !== null) { if (aiDone) { $('slNoMsg').textContent = AI_USED; window.scrollTo(0, 0); } else openAi(); return; }
+    await DC.openNewOrder(null);
+    if (!$('v-ordnew').classList.contains('hidden')) openAi();
+  };
+  $('btnSlAiBack').onclick = function () { show('v-ordnew'); };
+  var aiPicked = null;   // gambar hasil Ctrl+V / seret-lepas
+  function aiShow(f) {
+    aiPicked = f || null;
+    var pv = $('slAiPrev');
+    if (f) { $('slAiPrevImg').src = URL.createObjectURL(f); pv.classList.remove('hidden'); } else { $('slAiPrevImg').removeAttribute('src'); pv.classList.add('hidden'); }
+  }
+  $('btnSlAiClr').onclick = function () { aiShow(null); $('slAiImg').value = ''; };
+  $('slAiImg').onchange = function () { aiShow(this.files[0] || null); };
+  function imgFrom(dt) {
+    var items = (dt && dt.items) || [];
+    for (var i = 0; i < items.length; i++) if (items[i].kind === 'file' && /^image\//.test(items[i].type)) return items[i].getAsFile();
+    var fl = (dt && dt.files) || [];
+    for (var j = 0; j < fl.length; j++) if (/^image\//.test(fl[j].type)) return fl[j];
+    return null;
+  }
+  document.addEventListener('paste', function (e) {
+    if ($('v-ai').classList.contains('hidden')) return;
+    var f = imgFrom(e.clipboardData);
+    if (!f) return;                       // teks biasa tetap masuk ke kolom seperti biasa
+    e.preventDefault(); aiShow(f); $('slAiMsg').textContent = '';
+  });
+  $('v-ai').addEventListener('dragover', function (e) { e.preventDefault(); });
+  $('v-ai').addEventListener('drop', function (e) { var f = imgFrom(e.dataTransfer); if (f) { e.preventDefault(); aiShow(f); } });
+  function readImg(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) { resolve(null); return; }
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var sc = Math.min(1, 1100 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+          cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL('image/jpeg', 0.72).split(',')[1]);
+        };
+        im.onerror = function () { reject(new Error('Gambar tidak terbaca.')); };
+        im.src = fr.result;
+      };
+      fr.onerror = function () { reject(new Error('Gambar tidak terbaca.')); };
+      fr.readAsDataURL(file);
+    });
+  }
+  // Kode paket dari AI -> paket di daftar Paket & Harga (pola sama seperti di server).
+  var AI_PK = { e2: /\b2[\s-]*hour/i, e3: /\b3[\s-]*hour/i, f6: /\b6[\s-]*hour/i, r12: /\b12[\s-]*hour/i, sp: /shoe/i, bcl: /bed\s*cover.*large|large.*bed\s*cover/i, bcm: /bed\s*cover.*medium|medium.*bed\s*cover/i };
+  function aiItems(d) {
+    if (!d.codes) return d.items || [];   // server versi lama
+    var out = [];
+    d.codes.forEach(function (c) {
+      var re = AI_PK[c.pk]; if (!re) return;
+      var p = (pk.packages || []).filter(function (x) { return x.is_active !== false && re.test(String(x.name)); })[0];
+      if (!p || out.some(function (z) { return z.package_id === p.package_id; })) return;
+      out.push({ package_id: p.package_id, package_name: p.name, quantity: c.quantity });
+    });
+    return out;
+  }
+  $('btnSlAiGo').onclick = async function () {
+    var b = this; $('slAiMsg').textContent = '';
+    var img = null;
+    try { img = await readImg(aiPicked || $('slAiImg').files[0]); } catch (e) { $('slAiMsg').textContent = e.message; return; }
+    if (!$('slAiText').value.trim() && !img) { $('slAiMsg').textContent = 'Tempel teks chat atau lampirkan gambar dulu.'; return; }
+    busy(b, true, 'Membaca...');
+    var r = await call('ai.parse', { text: $('slAiText').value, img: img || '', mime: 'image/jpeg' });
+    busy(b, false, 'Baca dengan AI');
+    if (!r.ok) { handleErr(r, 'slAiMsg'); return; }
+    var d = r.data;
+    d.items = aiItems(d);
+    aiDone = true; aiLock(); $('slAiText').value = ''; $('slAiImg').value = ''; aiShow(null);
+    if (d.phone) {
+      var pd = digits(d.phone), hit = cust.filter(function (c) { return c.whatsapp && pd && (c.whatsapp === pd || c.whatsapp.slice(-9) === pd.slice(-9)); })[0];
+      if (hit) { chosen = hit; renderChosen(); }
+    }
+    setMode('customer');
+    if (d.location) $('slNoLoc').value = d.location;
+    if (d.note) $('slNoNotes').value = d.note;
+    if (d.source) $('slNoSrc').value = d.source;
+    if (d.items && d.items.length) {
+      kmBack(); $('slNoItems').textContent = ''; rows = [];
+      d.items.forEach(function (it) {
+        addItemRow(); var row = rows[rows.length - 1];
+        row.sel.value = it.package_id; row.sel.onchange();
+        if (it.quantity) row.qty.value = String(it.quantity);
+      });
+    }
+    if (d.pickup) { var t0 = nowIn(zoff()).date; dtPick.set(t0 + 'T' + p2(d.pickup.split(':')[0]) + ':' + d.pickup.split(':')[1]); delManual = false; }
+    recalc();
+    show('v-ordnew');
+    var who = chosen ? '' : ' Pelanggan "' + (d.name || '?') + '" (' + (d.phone || 'tanpa nomor') + ') belum ada di daftar: pilih atau tambahkan dulu.';
+    $('slNoMsg').textContent = 'AI sudah mengisi form. Periksa lagi sebelum disimpan.' + who;
+    if (!chosen && d.name) {
+      $('slNoSearch').value = d.name; renderResults();
+      // Pelanggan belum ada: buka form Pelanggan baru yang sudah terisi dari AI, tinggal periksa lalu Simpan.
+      openCustForm('create', null, true);
+      $('slCfName').value = d.name; $('slCfWa').value = d.phone ? '+' + digits(d.phone) : ''; $('slCfAddr').value = d.location || '';
+      $('slCfMsg').textContent = 'Diisi oleh AI. Periksa nama, nomor, dan alamat, lalu Simpan.';
+    }
+  };
+});
+</script>

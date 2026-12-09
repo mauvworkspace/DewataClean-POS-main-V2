@@ -1,0 +1,204 @@
+<style>
+  .pkrow { border:1.5px solid var(--line); border-radius:18px; padding:14px; margin-top:10px; background:#fff; }
+  .pkrow.off { opacity:.65; background:#FAF9FD; }
+  .pkgsec { margin:18px 0 0; font-size:15px; color:var(--brand); }
+</style>
+
+<template id="tpl-settings">
+  <div id="v-set" class="card hidden">
+    <h2>Pengaturan</h2>
+    <div id="setMsg" class="msg" style="margin:6px 0 0;color:var(--brand)"></div>
+    <button id="btnSetPkg">Paket &amp; Harga</button>
+    <button id="btnSetBiz" class="ghost">Info Bisnis &amp; Nota</button>
+    <button id="btnSetBack" class="ghost">Kembali</button>
+  </div>
+
+  <div id="v-pkg" class="card hidden">
+    <div class="bar">
+      <h2>Paket &amp; Harga</h2>
+      <button id="btnPkNew" class="sm cta">+ Paket</button>
+    </div>
+    <div class="muted">Perubahan harga hanya berlaku untuk pesanan baru. Pesanan lama tetap memakai harga saat dibuat.</div>
+    <div id="pkMsg" class="msg" style="margin:6px 0 0;color:var(--brand)"></div>
+    <div id="pkList"></div>
+    <button id="btnPkBack" class="ghost">Kembali</button>
+  </div>
+
+  <div id="v-pkform" class="card hidden">
+    <h2 id="pfTitle"></h2>
+    <div id="pfSvcWrap">
+      <label for="pfSvc">Layanan</label>
+      <select id="pfSvc"></select>
+    </div>
+    <label for="pfName">Nama paket</label>
+    <input id="pfName" type="text" maxlength="80">
+    <label for="pfPrice" id="pfPriceL">Harga per satuan (Rp)</label>
+    <input id="pfPrice" type="text" inputmode="numeric">
+    <label for="pfMin" id="pfMinL">Jumlah minimum</label>
+    <input id="pfMin" type="text" inputmode="decimal">
+    <label for="pfDur">Durasi pengerjaan (menit)</label>
+    <input id="pfDur" type="text" inputmode="numeric" placeholder="Contoh: 120 untuk 2 jam">
+    <div id="pfNote" class="muted" style="margin-top:6px"></div>
+    <button id="btnPfSave">Simpan</button>
+    <button id="btnPfBack" class="ghost">Batal</button>
+    <div id="pfMsg" class="msg"></div>
+  </div>
+
+  <div id="v-biz" class="card hidden">
+    <h2>Info Bisnis &amp; Nota</h2>
+    <div class="muted">Tampil di kepala dan kaki nota yang dikirim ke pelanggan.</div>
+    <div id="bzLoad"></div>
+    <div id="bzBody">
+      <label for="bzName">Nama bisnis</label>
+      <input id="bzName" type="text" maxlength="80">
+      <label for="bzContact">Keterangan di bawah nama (kontak / slogan)</label>
+      <input id="bzContact" type="text" maxlength="120">
+      <label for="bzAddr">Alamat</label>
+      <input id="bzAddr" type="text" maxlength="200">
+      <label for="bzWa">WhatsApp bisnis</label>
+      <input id="bzWa" type="text" inputmode="tel" maxlength="30">
+      <label for="bzFoot">Teks penutup nota (bahasa Inggris)</label>
+      <input id="bzFoot" type="text" maxlength="160">
+      <button id="btnBzSave">Simpan</button>
+    </div>
+    <button id="btnBzBack" class="ghost">Kembali</button>
+    <div id="bzMsg" class="msg"></div>
+  </div>
+</template>
+
+<script>
+dcModule('SettingsView', function () {
+  var DC = window.DC = window.DC || {};
+  document.querySelector('.wrap').appendChild(document.getElementById('tpl-settings').content.cloneNode(true));
+  ['v-set', 'v-pkg', 'v-pkform', 'v-biz'].forEach(function (v) { VIEWS.push(v); });
+
+  var homeBtn = mk('button', '', 'Pengaturan');
+  homeBtn.classList.add('hidden');
+  $('v-home').insertBefore(homeBtn, $('btnGoChange'));
+  HOME_HOOKS.push(function () { homeBtn.classList.toggle('hidden', !state.user || state.user.role !== 'owner'); });
+  homeBtn.onclick = function () { $('setMsg').textContent = ''; show('v-set'); };
+  $('btnSetBack').onclick = function () { goHome(); };
+  $('btnPkBack').onclick = function () { show('v-set'); };
+  $('btnBzBack').onclick = function () { show('v-set'); };
+  $('btnPfBack').onclick = function () { show('v-pkg'); };
+
+  function rp(n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }
+  function num(v) { var n = Number(String(v).replace(',', '.').trim()); return isFinite(n) ? n : NaN; }
+  function digitsNum(v) { return Number(String(v).replace(/[^\d]/g, '') || 0); }
+  function dur(m) { m = Number(m); var h = Math.floor(m / 60), mm = m % 60; return !h ? mm + ' menit' : h + ' jam' + (mm ? ' ' + mm + ' menit' : ''); }
+
+  // ================= PAKET & HARGA =================
+  var pk = { services: [], packages: [] }, pf = { mode: 'create', pkg: null };
+  $('btnSetPkg').onclick = function () { openPkgs(); };
+
+  async function openPkgs(msg) {
+    $('pkMsg').textContent = msg || '';
+    showLoading($('pkList'));
+    show('v-pkg');
+    var r = await call('packages.list');
+    if (!r.ok) { $('pkList').textContent = ''; handleErr(r, 'pkMsg'); return; }
+    pk = r.data; renderPkgs();
+  }
+
+  function renderPkgs() {
+    var box = $('pkList'); box.textContent = '';
+    if (!pk.packages.length) { box.appendChild(mk('p', 'muted', 'Belum ada paket.')); return; }
+    pk.services.forEach(function (s) {
+      var list = pk.packages.filter(function (p) { return p.service_id === s.service_id; });
+      if (!list.length) return;
+      box.appendChild(mk('h3', 'pkgsec', s.name + ' (per ' + s.unit + ')'));
+      list.forEach(function (p) {
+        var off = p.is_active === false;
+        var row = mk('div', 'pkrow' + (off ? ' off' : ''));
+        var top = mk('div', 'utop');
+        top.appendChild(mk('strong', '', p.name));
+        top.appendChild(mk('strong', '', rp(p.unit_price) + '/' + s.unit));
+        row.appendChild(top);
+        row.appendChild(mk('div', 'muted', 'Minimum ' + p.min_qty + ' ' + s.unit + ' · ' + dur(p.duration_minutes) + (off ? ' · NONAKTIF' : '')));
+        var acts = mk('div', 'acts');
+        acts.appendChild(smallBtn('Edit', function () { openPkgForm('edit', p, s); }));
+        acts.appendChild(smallBtn(off ? 'Aktifkan' : 'Nonaktifkan', async function () {
+          var r = await call('packages.setActive', { package_id: p.package_id, is_active: off });
+          if (!r.ok) { handleErr(r, 'pkMsg'); return; }
+          openPkgs(p.name + (off ? ' diaktifkan.' : ' dinonaktifkan (tidak muncul di pesanan baru).'));
+        }, off ? '' : 'dng'));
+        row.appendChild(acts); box.appendChild(row);
+      });
+    });
+  }
+
+  $('btnPkNew').onclick = function () { openPkgForm('create', null, null); };
+
+  function unitNow() {
+    if (pf.mode === 'edit') return (pk.services.filter(function (x) { return x.service_id === pf.pkg.service_id; })[0] || {}).unit || '';
+    var s = pk.services.filter(function (x) { return x.service_id === $('pfSvc').value; })[0];
+    return s ? s.unit : '';
+  }
+  function pfLabels() {
+    var u = unitNow() || 'satuan';
+    $('pfPriceL').textContent = 'Harga per ' + u + ' (Rp)';
+    $('pfMinL').textContent = 'Jumlah minimum (' + u + ')';
+  }
+  $('pfSvc').onchange = pfLabels;
+
+  function openPkgForm(mode, p, s) {
+    pf = { mode: mode, pkg: p };
+    $('pfTitle').textContent = mode === 'create' ? 'Paket baru' : 'Edit paket';
+    $('pfSvcWrap').classList.toggle('hidden', mode !== 'create');
+    $('pfSvc').textContent = '';
+    pk.services.forEach(function (x) { var op = document.createElement('option'); op.value = x.service_id; op.textContent = x.name + ' (per ' + x.unit + ')'; $('pfSvc').appendChild(op); });
+    $('pfName').value = p ? p.name : '';
+    $('pfPrice').value = p ? String(p.unit_price) : '';
+    $('pfMin').value = p ? String(p.min_qty) : '1';
+    $('pfDur').value = p ? String(p.duration_minutes) : '';
+    $('pfNote').textContent = mode === 'edit' ? 'Pesanan yang sudah dibuat tidak berubah. Harga baru hanya untuk pesanan berikutnya.' : '';
+    $('pfMsg').textContent = '';
+    pfLabels();
+    show('v-pkform');
+  }
+
+  $('btnPfSave').onclick = async function () {
+    var b = this; $('pfMsg').textContent = '';
+    var name = $('pfName').value.trim(), price = digitsNum($('pfPrice').value), min = num($('pfMin').value), d = digitsNum($('pfDur').value);
+    if (name.length < 2) { $('pfMsg').textContent = 'Isi nama paket.'; return; }
+    if (!(price > 0)) { $('pfMsg').textContent = 'Isi harga dengan angka lebih dari 0.'; return; }
+    if (!(min > 0)) { $('pfMsg').textContent = 'Isi jumlah minimum dengan angka lebih dari 0.'; return; }
+    if (!(d > 0)) { $('pfMsg').textContent = 'Isi durasi pengerjaan dalam menit.'; return; }
+    var payload = { name: name, unit_price: price, min_qty: min, duration_minutes: d };
+    busy(b, true, 'Menyimpan...');
+    var r;
+    if (pf.mode === 'create') { payload.service_id = $('pfSvc').value; r = await call('packages.create', payload); }
+    else { payload.package_id = pf.pkg.package_id; r = await call('packages.update', payload); }
+    busy(b, false, 'Simpan');
+    if (!r.ok) { handleErr(r, 'pfMsg'); return; }
+    openPkgs(pf.mode === 'create' ? 'Paket ditambahkan.' : 'Perubahan disimpan.');
+  };
+
+  // ================= INFO BISNIS & NOTA =================
+  $('btnSetBiz').onclick = async function () {
+    $('bzMsg').textContent = '';
+    $('bzBody').classList.add('hidden');
+    showLoading($('bzLoad'));
+    show('v-biz');
+    var r = await call('settings.get');
+    $('bzLoad').textContent = '';
+    if (!r.ok) { handleErr(r, 'bzMsg'); return; }
+    var s = r.data || {};
+    $('bzName').value = s.business_name || ''; $('bzContact').value = s.contact_info || '';
+    $('bzAddr').value = s.address || ''; $('bzWa').value = s.whatsapp || ''; $('bzFoot').value = s.receipt_footer || '';
+    $('bzBody').classList.remove('hidden');
+  };
+  $('btnBzSave').onclick = async function () {
+    var b = this; $('bzMsg').textContent = '';
+    if ($('bzName').value.trim().length < 2) { $('bzMsg').textContent = 'Isi nama bisnis.'; return; }
+    busy(b, true, 'Menyimpan...');
+    var r = await call('settings.update', {
+      business_name: $('bzName').value.trim(), contact_info: $('bzContact').value.trim(), address: $('bzAddr').value.trim(),
+      whatsapp: $('bzWa').value.trim(), receipt_footer: $('bzFoot').value.trim()
+    });
+    busy(b, false, 'Simpan');
+    if (!r.ok) { handleErr(r, 'bzMsg'); return; }
+    $('bzMsg').textContent = 'Tersimpan. Nota berikutnya memakai info ini.';
+  };
+});
+</script>
