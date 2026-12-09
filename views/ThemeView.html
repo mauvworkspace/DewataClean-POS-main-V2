@@ -84,6 +84,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #slCustList > * { margin:0 !important; }
   #v-set > button:nth-last-child(2) { grid-column:1 / -1; }
 }
+
+/* ===== HP kecil: tombol & tanggal lebih ringkas ===== */
+@media (max-width:480px) {
+  button.sm { padding:7px 12px; font-size:12.5px; }
+  #v-ord > .bar h2 { font-size:20px; }
+  #v-ord > .bar .acts button { padding:7px 10px; font-size:12.5px; }
+  #v-ord .rngbar { gap:6px; }
+  #v-ord .rngbar > button { padding:7px 12px; font-size:12.5px; }
+  #v-ord .rngbar .rdates { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; width:100%; flex:1 1 100%; }
+  #v-ord .rngbar .rdates .muted { display:none; }
+  #v-ord .rngbar .rdates input[type=date] { max-width:none; width:100%; font-size:13px; padding:8px 6px; }
+  #v-ord .rngbar .rdates button { grid-column:1 / -1; padding:8px; }
+}
 </style>
 <script>
 dcModule('ThemeView', function () {

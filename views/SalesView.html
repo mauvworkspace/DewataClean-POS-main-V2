@@ -235,8 +235,10 @@ dcModule('SalesView', function () {
     var wrap = mk('span', 'locn');
     var ls = DC.locSplit(loc);
     if (!ls.addr) return wrap;
-    var a = mk('a', 'locl', '📍 ' + ls.addr);
-    a.href = /^https?:\/\//i.test(mapLink || '') ? mapLink : DC.mapsUrl(ls.addr);
+    var isUrl = /^https?:\/\//i.test(ls.addr);
+    var shown = isUrl ? ls.addr.replace(/^https?:\/\//i, '').split('/')[0] + '/…' : ls.addr;   // tautan peta panjang dipersingkat
+    var a = mk('a', 'locl', '📍 ' + shown);
+    a.href = /^https?:\/\//i.test(mapLink || '') ? mapLink : isUrl ? ls.addr : DC.mapsUrl(ls.addr);
     a.target = '_blank'; a.rel = 'noopener';
     a.title = 'Buka di Google Maps';
     a.onclick = function (e) { e.stopPropagation(); };
