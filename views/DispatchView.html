@@ -35,7 +35,25 @@
     .dsp-draw{background:#fff7e6;border:1px solid #f3c77a;border-radius:14px;padding:10px 12px;margin:8px 0}
     .dsp-draw .dsp-row{margin-top:8px}
     #dMap.drawing{outline:3px solid #f3a43a;cursor:crosshair}
+    @media (min-width:900px){
+      #v-dsp{font-size:15px}
+      #v-dsp .dsp-main button{font-size:15px;padding:12px 4px}#v-dsp .dsp-main button .ti{font-size:22px}
+      #dMap{height:540px !important}
+      #dCouriers,#dZones{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+      #dZones .dsp-card,#dZones>button{grid-column:1/-1}
+      #dCfg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}#dCfg>button{grid-column:1/-1}
+      .leaflet-tooltip.ztip{font-size:12px}
+    }
     #dMap{height:320px;border-radius:16px;overflow:hidden;border:1px solid var(--line,#e3e0ea);background:#eef}
+    @media (min-width:900px){
+      #dMap{height:500px}
+      #dCouriers,#dTasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
+      #dCouriers>.info,#dTasks>.info,#dTasks>.muted,#dCouriers>.muted{grid-column:1/-1}
+      #dCfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
+      #dCfg>button{grid-column:1/-1}
+      .dsp-main button{padding:12px 4px;font-size:15px}.dsp-main button .ti{font-size:20px}
+      .dsp-intro,.dsp-help{font-size:14px}
+    }
     .kcard .khead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
     .kcard .kav{width:38px;height:38px;border-radius:50%;background:#ece9f5;color:#3b2f63;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
     .kcard .kn{flex:1;min-width:0}.kcard .kn b{display:block}.kcard .kn small{color:#6b6880}
@@ -96,6 +114,7 @@ dcModule('DispatchView', function () {
   document.querySelector('.wrap').appendChild(document.getElementById('tpl-dispatch').content.cloneNode(true));
   ['v-kur', 'v-dsp'].forEach(function (v) { VIEWS.push(v); });
   TITLES['v-kur'] = 'Tugas Kurir'; TITLES['v-dsp'] = 'Dispatch Kurir'; BACK_BTN['v-dsp'] = 'btnDspBack';
+  if (typeof WIDE_VIEWS !== 'undefined' && WIDE_VIEWS.indexOf('v-dsp') < 0) WIDE_VIEWS.push('v-dsp');   // layar PC: halaman lebar
   function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
   function hhmm(iso) { if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return ''; return d.toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function isOwner() { return state.user && state.user.role === 'owner'; }

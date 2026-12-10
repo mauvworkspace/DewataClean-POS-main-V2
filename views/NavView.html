@@ -41,6 +41,7 @@ dcModule('NavView', function () {
     }
     a.push(null);
     if (r !== 'kurir') a.push(['🏠', 'Menu Utama', function () { goHome(); }]);
+    a.push(['❓', 'Bantuan', function () { DC.openHelp(); }]);
     if (DC.openTelegram) a.push(['🔔', 'Notifikasi Telegram', function () { DC.openTelegram(); }]);
     a.push(['🔑', 'Ganti password', function () { goChange(false); }]);
     a.push(['🚪', 'Keluar', function () { $('btnLogout').click(); }, 0, 'out']);
@@ -75,5 +76,65 @@ dcModule('NavView', function () {
   var _show = window.show;
   window.show = show = function (id) { _show(id); close(); paintHam(); };
   paintHam();
+
+  // ---------- Bantuan: panduan PDF per peran (isi diambil dari server sesuai peran) ----------
+  var hv = document.createElement('div'); hv.id = 'v-help'; hv.className = 'card hidden';
+  hv.innerHTML = '<h2>Bantuan</h2><div id="hpIntro" class="muted" style="margin-bottom:10px"></div><div id="hpList"></div>'
+    + '<div id="hpTips"></div><div id="hpMsg" class="msg"></div><button id="btnHpBack" class="ghost" type="button" style="margin-top:12px">Kembali</button>';
+  document.querySelector('.wrap').appendChild(hv);
+  VIEWS.push('v-help'); TITLES['v-help'] = 'Bantuan'; BACK_BTN['v-help'] = 'btnHpBack';
+  var hcss = document.createElement('style');
+  hcss.textContent = '.hpdoc{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line,#e3e0ea);border-radius:16px;background:#fff;margin:10px 0}'
+    + '.hpdoc .hpi{font-size:30px;flex:none}.hpdoc .hpt{flex:1;min-width:0}.hpdoc .hpt b{display:block;color:#3b2f63}.hpdoc .hpt small{color:#6b6880}'
+    + '.hpdoc .hpb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.hpdoc .hpb button{width:auto;margin:0;padding:9px 14px}'
+    + '.hptip{background:#f6f4fb;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.55;color:#3b2f63}.hptip li{margin:3px 0}'
+    + '@media(max-width:480px){.hpdoc{flex-wrap:wrap}.hpdoc .hpb{width:100%;justify-content:stretch}.hpdoc .hpb button{flex:1}}';
+  document.head.appendChild(hcss);
+  var HP_ICON = { owner: '👑', admin: '🧾', kurir: '🛵' };
+  var HP_TIPS = {
+    owner: ['Panduan Owner berisi semua fitur, alur kerja, dan aturan (gaji kurir, zona, izin). Hanya akun Owner yang bisa membukanya.', 'Panduan Admin dan Kurir juga bisa Anda buka di sini untuk melatih karyawan.'],
+    admin: ['Lupa langkah? Buka panduan di atas.', 'Perubahan pesanan yang sudah ditimbang/lunas perlu izin Owner: tekan tombolnya, isi alasan, lalu tunggu persetujuan.', 'Nomor pelanggan bisa disalin dengan sekali ketuk.'],
+    kurir: ['Aktifkan Notifikasi Telegram supaya tugas baru langsung masuk walau aplikasi tertutup.', 'Ubah status Siap/Offline di halaman Tugas saya.', 'Setiap langkah (ambil, jemput, serahkan) ditekan saat benar-benar terjadi.']
+  };
+  function hpFmt(b) { return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function hpBlob(b64) { var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: 'application/pdf' }); }
+  var hpCache = {};
+  async function hpGet(id) {
+    if (hpCache[id]) return hpCache[id];
+    var r = await call('help.get', { doc_id: id });
+    if (!r.ok) { handleErr(r, 'hpMsg'); return null; }
+    hpCache[id] = { url: URL.createObjectURL(hpBlob(r.data.pdf_b64)), title: r.data.title };
+    return hpCache[id];
+  }
+  DC.openHelp = async function () {
+    $('hpMsg').textContent = ''; var L = $('hpList'); L.textContent = 'Memuat…';
+    $('hpIntro').textContent = role() === 'owner' ? 'Panduan lengkap aplikasi. Ketuk Buka untuk membaca, atau Unduh untuk menyimpan PDF.' : 'Panduan singkat sesuai tugas Anda. Ketuk Buka untuk membaca.';
+    var T = $('hpTips'); T.textContent = ''; var tips = HP_TIPS[role() === 'cs' ? 'admin' : role()] || [];
+    if (tips.length) { var bx = mk('div', 'hptip'); bx.appendChild(mk('b', '', 'Tips singkat')); var ul = document.createElement('ul'); ul.style.margin = '6px 0 0'; ul.style.paddingLeft = '18px'; tips.forEach(function (t) { ul.appendChild(mk('li', '', t)); }); bx.appendChild(ul); T.appendChild(bx); }
+    show('v-help');
+    var r = await call('help.get', {});
+    L.textContent = '';
+    if (!r.ok) { handleErr(r, 'hpMsg'); return; }
+    if (!r.data.docs.length) { L.appendChild(mk('div', 'muted', 'Panduan belum tersedia. Hubungi Owner.')); return; }
+    r.data.docs.forEach(function (d) {
+      var c = mk('div', 'hpdoc'); c.appendChild(mk('div', 'hpi', HP_ICON[d.doc_id] || '📘'));
+      var t = mk('div', 'hpt'); t.appendChild(mk('b', '', d.title)); t.appendChild(mk('small', '', 'PDF · ' + hpFmt(d.bytes) + (d.updated_at ? ' · diperbarui ' + new Date(d.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''))); c.appendChild(t);
+      var bb = mk('div', 'hpb');
+      var ob = mk('button', '', '📖 Buka'); ob.type = 'button';
+      ob.onclick = async function () {
+        var w = null; try { w = window.open('', '_blank'); } catch (e) {}
+        busy(ob, true, 'Memuat…'); var h = await hpGet(d.doc_id); busy(ob, false);
+        if (!h) { if (w) w.close(); return; }
+        if (w) w.location.href = h.url; else location.href = h.url;
+      };
+      var db = mk('button', 'ghost', '⬇️ Unduh'); db.type = 'button';
+      db.onclick = async function () {
+        busy(db, true, 'Memuat…'); var h = await hpGet(d.doc_id); busy(db, false); if (!h) return;
+        var a = document.createElement('a'); a.href = h.url; a.download = h.title.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
+      };
+      bb.appendChild(ob); bb.appendChild(db); c.appendChild(bb); L.appendChild(c);
+    });
+  };
+  $('btnHpBack').onclick = function () { if (role() === 'kurir' && DC.openKurir) DC.openKurir(); else goHome(); };
 });
 </script>
