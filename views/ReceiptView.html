@@ -55,9 +55,20 @@ dcModule('ReceiptView', function () {
     return lines.slice(0, 4);
   }
 
+  // ----- gaya "Pastel Pop Compact" -----
+  var PP = { head: '#A493CF', headSub: '#F4F0FB', stripe: '#F9E3A0', ink: '#5B4B8A', label: '#6E6A80', line: '#DCD5EE',
+    totBg: '#EFEAF8', paidBg: '#B9E2C8', paidInk: '#21593A', unpaidBg: '#F1A5A3', unpaidInk: '#6E1F1C', cancelBg: '#D5D3DC', cancelInk: '#44424F',
+    estBg: '#E3F0F7', estInk: '#2F4A63', band: '#FAEFC4' };
+  function rrect(ctx, x, y, w, h, r, fill) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+  }
+
   // Menggambar nota di ctx dan mengembalikan tinggi total (lebar tetap 600).
   function layoutReceipt(ctx, R) {
-    var W = 600, P = 40, y;
+    var W = 600, P = 34, y;
     var d = R.d, o = d.order, c = d.customer, pay = d.payment || {}, unpaid = !!R.unpaid;
     var cancelled = !!R.cancelled, wasPaid = pay.status === 'lunas', invoiceLike = unpaid || (cancelled && !wasPaid);
 
@@ -65,49 +76,47 @@ dcModule('ReceiptView', function () {
       ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillText(s, x, yy);
     }
-    function dash(yy) {
-      ctx.strokeStyle = RC.dash; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
-      ctx.beginPath(); ctx.moveTo(P, yy); ctx.lineTo(W - P, yy); ctx.stroke(); ctx.setLineDash([]);
-    }
+    function hr(yy) { ctx.fillStyle = PP.line; ctx.fillRect(P, yy, W - 2 * P, 2); }
     function row(label, value, bold) {
-      ctx.font = '20px ' + FONT;
+      ctx.font = '21px ' + FONT;
       var lw = ctx.measureText(label).width;
-      var f = fitFont(ctx, value, 'bold', 20, W - 2 * P - lw - 20, 12);
-      txt(label, P, y, '20px ' + FONT, RC.muted);
-      txt(value, W - P, y, f, RC.purple, 'right');
-      y += 38;
+      var f = fitFont(ctx, value, bold ? 'bold' : '', 21, W - 2 * P - lw - 20, 12);
+      txt(label, P, y, '21px ' + FONT, PP.label);
+      txt(value, W - P, y, f, PP.ink, 'right');
+      y += 40;
     }
     function line(label, value) {
-      txt(label, P, y, '20px ' + FONT, RC.muted);
-      txt(value, W - P, y, 'bold 20px ' + FONT, RC.purple, 'right');
+      txt(label, P, y, '20px ' + FONT, PP.label);
+      txt(value, W - P, y, 'bold 20px ' + FONT, PP.ink, 'right');
       y += 34;
     }
 
     // header
-    ctx.fillStyle = RC.purple; ctx.fillRect(0, 0, W, 150);
-    ctx.fillStyle = RC.stripe; ctx.fillRect(0, 150, W, 8);
     var name = R.biz.business_name || 'Dewata Clean';
-    txt(name, W / 2, 78, fitFont(ctx, name, 'bold', 44, W - 2 * P, 20), '#FFFFFF', 'center');
     var sub = R.biz.contact_info || R.biz.address || '';
-    if (sub) txt(sub, W / 2, 116, fitFont(ctx, sub, '', 20, W - 2 * P, 12), '#FFFFFF', 'center');
+    var HH = sub ? 132 : 104;
+    ctx.fillStyle = PP.head; ctx.fillRect(0, 0, W, HH);
+    ctx.fillStyle = PP.stripe; ctx.fillRect(0, HH, W, 7);
+    txt(name, W / 2, sub ? 66 : 66, fitFont(ctx, name, 'bold', 38, W - 2 * P, 20), '#FFFFFF', 'center');
+    if (sub) txt(sub, W / 2, 104, fitFont(ctx, sub, '', 21, W - 2 * P, 12), PP.headSub, 'center');
 
     // info
-    y = 205;
+    y = HH + 62;
     row(invoiceLike ? 'Invoice No.' : 'Receipt No.', o.order_code, true);
-    row('Date', enDate(o.created_at), false);
+    row('Date', enDate(o.created_at), true);
     row('Customer', c.full_name, true);
-    row('WhatsApp', c.whatsapp ? '+' + digits(c.whatsapp) : '-', false);
+    row('WhatsApp', c.whatsapp ? '+' + digits(c.whatsapp) : '-', true);
     var partner = !!o.partner_property;
     if (partner) {
-      row('Property', o.partner_property, false);
-      if (o.partner_room) row('Room', String(o.partner_room), false);
-      row('Number of bags', String(o.bag_count || '-'), false);
+      row('Property', o.partner_property, true);
+      if (o.partner_room) row('Room', String(o.partner_room), true);
+      row('Number of bags', String(o.bag_count || '-'), true);
       if (o.weighed && (o.bag_clean_kg || o.bag_treat_kg)) {
-        row('CLEAN bag', fmtNum(o.bag_clean_kg || 0) + ' kg', false);
-        row('TREATMENT bag', fmtNum(o.bag_treat_kg || 0) + ' kg', false);
+        row('CLEAN bag', fmtNum(o.bag_clean_kg || 0) + ' kg', true);
+        row('TREATMENT bag', fmtNum(o.bag_treat_kg || 0) + ' kg', true);
       }
     }
-    dash(y + 9); y += 51;
+    hr(y - 12); y += 40;
 
     // items
     var maxDur = 0;
@@ -115,38 +124,38 @@ dcModule('ReceiptView', function () {
     d.items.forEach(function (i) {
       if (i.duration_minutes > maxDur) maxDur = i.duration_minutes;
       var billed = DC.billed(i.quantity, i.min_qty, i.exact);
-      txt(i.package_name, P, y, fitFont(ctx, i.package_name, 'bold', 28, W - 2 * P, 16), RC.purple);
-      y += 36;
+      txt(i.package_name, P, y, fitFont(ctx, i.package_name, 'bold', 29, W - 2 * P, 16), PP.ink);
+      y += 40;
       if (!o.weighed && (i.unit === 'kg' || i.exact)) {
-        txt(enMoney(i.unit_price) + ' per ' + i.unit + ' (minimum ' + fmtNum(i.min_qty) + ' ' + i.unit + ')', P, y, '20px ' + FONT, RC.muted);
-        y += 28; txt('Price to be confirmed after weighing', P, y, 'italic 18px ' + FONT, RC.muted);
-        y += 42; return;
+        txt(enMoney(i.unit_price) + ' per ' + i.unit + ' (minimum ' + fmtNum(i.min_qty) + ' ' + i.unit + ')', P, y, '21px ' + FONT, PP.label);
+        y += 30; txt('Price to be confirmed after weighing', P, y, 'italic 18px ' + FONT, PP.label);
+        y += 44; return;
       }
-      txt(fmtNum(billed) + ' ' + enUnit(i.unit, billed) + ' x ' + enMoney(i.unit_price), P, y, '20px ' + FONT, RC.muted);
-      txt(enMoney(i.line_subtotal), W - P, y, 'bold 20px ' + FONT, RC.purple, 'right');
+      txt(fmtNum(billed) + ' ' + enUnit(i.unit, billed) + ' x ' + enMoney(i.unit_price), P, y, '21px ' + FONT, PP.label);
+      txt(enMoney(i.line_subtotal), W - P, y, 'bold 21px ' + FONT, PP.ink, 'right');
       if (billed !== i.quantity) {
-        y += 28;
+        y += 32;
         var why = i.quantity < i.min_qty
           ? 'Actual ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity) + ' · minimum charge applies (' + fmtNum(i.min_qty) + ' ' + enUnit(i.unit, i.min_qty) + ')'
           : 'Actual ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity) + (i.exact ? ' (rounded up to 0.5 kg)' : ' (rounded up)');
-        txt(why, P, y, 'italic 18px ' + FONT, RC.muted);
+        txt(why, P, y, fitFont(ctx, why, 'italic', 18, W - 2 * P, 12), PP.label);
       } else if (i.exact && !partner) {
-        y += 28; txt('Actual weight ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity), P, y, 'italic 18px ' + FONT, RC.muted);
+        y += 32; txt('Actual weight ' + fmtNum(i.quantity) + ' ' + enUnit(i.unit, i.quantity), P, y, 'italic 18px ' + FONT, PP.label);
       }
-      y += 42;
+      y += 44;
     });
 
     if (pending) {
-      ctx.fillStyle = '#FFF1C9'; ctx.fillRect(P, y - 8, W - 2 * P, 62);
-      txt('Must be weighed first to determine the price', W / 2, y + 28, fitFont(ctx, 'Must be weighed first to determine the price', 'bold', 20, W - 2 * P - 20, 12), '#B4541A', 'center');
-      y += 78;
+      rrect(ctx, P, y - 10, W - 2 * P, 58, 12, '#FFF1C9');
+      txt('Must be weighed first to determine the price', W / 2, y + 26, fitFont(ctx, 'Must be weighed first to determine the price', 'bold', 20, W - 2 * P - 20, 12), '#B4541A', 'center');
+      y += 90;
     }
     if (o.notes) {
-      ctx.font = 'italic 18px ' + FONT;
+      ctx.font = 'italic 19px ' + FONT;
       wrapLines(ctx, 'Note: ' + o.notes, W - 2 * P).forEach(function (ln) {
-        txt(ln, P, y - 10, 'italic 18px ' + FONT, RC.muted); y += 26;
+        txt(ln, P, y - 10, 'italic 19px ' + FONT, PP.label); y += 28;
       });
-      y += 4;
+      y += 6;
     }
 
     var hasKm = o.fulfillment === 'pickup_delivery' && Number(o.delivery_km) > 0;
@@ -159,50 +168,60 @@ dcModule('ReceiptView', function () {
       y += 4;
     }
 
-    // total + payment
-    dash(y); y += 57;
-    txt(unpaid && !cancelled ? 'TOTAL DUE' : 'TOTAL', P, y, 'bold 28px ' + FONT, RC.purple);
+    // total
+    hr(y - 14); y += 16;
+    rrect(ctx, P, y, W - 2 * P, 76, 14, PP.totBg);
+    var tl = unpaid && !cancelled ? 'TOTAL DUE' : 'TOTAL';
+    txt(tl, P + 22, y + 47, 'bold 22px ' + FONT, PP.ink);
     var totalStr = pending ? 'After weighing' : enMoney(o.total);
-    txt(totalStr, W - P, y, fitFont(ctx, totalStr, 'bold', 44, W - 2 * P - (unpaid && !cancelled ? 200 : 130), 24), RC.purple, 'right');
-    y += 48;
-    var payText = (!cancelled && !unpaid && pay.split && Object.keys(pay.split).filter(function (k) { return pay.split[k] > 0; }).length >= 2)
-      ? Object.keys(pay.split).filter(function (k) { return pay.split[k] > 0; }).map(function (k) { return PAYM_EN[k]; }).join(' + ')
-      : cancelled ? (wasPaid ? (PAYM_EN[pay.method] || 'Paid') : 'Not paid') : (unpaid ? 'Awaiting payment' : (PAYM_EN[pay.method] || pay.method));
-    txt('Payment', P, y, '20px ' + FONT, RC.muted);
-    txt(payText, W - P, y, '20px ' + FONT, RC.purple, 'right');
+    txt(totalStr, W - P - 22, y + 51, fitFont(ctx, totalStr, 'bold', 38, W - 2 * P - 210, 20), PP.ink, 'right');
+    y += 76 + 42;
+
+    // payment
+    var splitKeys = pay.split ? Object.keys(pay.split).filter(function (k) { return pay.split[k] > 0; }) : [];
+    var methodTxt = splitKeys.length >= 2 ? splitKeys.map(function (k) { return PAYM_EN[k]; }).join(' + ') : (PAYM_EN[pay.method] || pay.method || '');
+    var payText = cancelled ? (wasPaid ? 'Paid' + (methodTxt ? ' · ' + methodTxt : '') : 'Not paid')
+      : unpaid ? 'Awaiting payment' : 'Paid in full' + (methodTxt ? ' · ' + methodTxt : '');
+    txt('Payment', P, y, '21px ' + FONT, PP.label);
+    txt(payText, W - P, y, fitFont(ctx, payText, '', 21, W - 2 * P - 120, 12), PP.ink, 'right');
     if (cancelled && R.refund > 0) {
-      y += 34;
-      txt('Refunded', P, y, '20px ' + FONT, RC.muted);
-      txt('- ' + enMoney(R.refund), W - P, y, '20px ' + FONT, RC.purple, 'right');
+      y += 36;
+      txt('Refunded', P, y, '21px ' + FONT, PP.label);
+      txt('- ' + enMoney(R.refund), W - P, y, '21px ' + FONT, PP.ink, 'right');
     }
     y += 22;
-    ctx.fillStyle = cancelled ? RC.gray : (unpaid ? RC.red : RC.green); ctx.fillRect(P, y, W - 2 * P, 52);
-    txt(cancelled ? 'CANCELLED' : (unpaid ? 'UNPAID' : 'PAID'), W / 2, y + 36, 'bold 28px ' + FONT, '#FFFFFF', 'center');
-    y += 52 + (cancelled ? 40 : 48);
+    rrect(ctx, P, y, W - 2 * P, 62, 14, cancelled ? PP.cancelBg : (unpaid ? PP.unpaidBg : PP.paidBg));
+    txt(cancelled ? 'CANCELLED' : (unpaid ? 'UNPAID' : 'PAID ✓'), W / 2, y + 42, 'bold 30px ' + FONT, cancelled ? PP.cancelInk : (unpaid ? PP.unpaidInk : PP.paidInk), 'center');
+    y += 62 + 18;
 
-    // estimate (tidak ditampilkan untuk pesanan dibatalkan)
-    var maxDur2 = maxDur;
+    // estimasi (tidak ditampilkan untuk pesanan dibatalkan)
     if (!cancelled) {
       var hasShoe = d.items.some(function (i) { return i.unit === 'pasang'; });
       var estLabel, est;
       if (partner) { estLabel = 'Status'; est = o.outlet_received_at ? 'Collected ' + enDate(o.outlet_received_at) : 'Collected'; }
-      else if (o.est_completion_at) { estLabel = 'Estimated ready in ' + (hasShoe ? '6-12 hours' : enDuration(maxDur2)); est = enDate(o.est_completion_at); }
+      else if (o.est_completion_at) { estLabel = 'Estimated ready in ' + (hasShoe ? '6-12 hours' : enDuration(maxDur)); est = enDate(o.est_completion_at); }
       else if (o.current_delivery_at) { estLabel = 'Estimated delivery'; est = enDate(o.current_delivery_at); }
-      else { estLabel = 'Estimated ready in ' + (hasShoe ? '6-12 hours' : enDuration(maxDur2)); est = 'Counted from when we receive your items'; }
-      txt(estLabel, P, y, '20px ' + FONT, RC.muted);
-      y += 36;
-      txt(est, P, y, fitFont(ctx, est, 'bold', 24, W - 2 * P, 14), RC.purple);
-      y += 62;
-    }
+      else { estLabel = 'Estimated ready in ' + (hasShoe ? '6-12 hours' : enDuration(maxDur)); est = 'Counted from when we receive your items'; }
+      rrect(ctx, P, y, W - 2 * P, 104, 14, PP.estBg);
+      txt(estLabel, P + 20, y + 38, fitFont(ctx, estLabel, '', 21, W - 2 * P - 40, 12), PP.estInk);
+      txt(est, P + 20, y + 78, fitFont(ctx, est, 'bold', 27, W - 2 * P - 40, 14), PP.estInk);
+      y += 104 + 46;
+    } else y += 24;
 
-    // footer
+    // penutup
     var f1 = cancelled ? 'This order has been cancelled.' : unpaid
       ? (o.fulfillment === 'pickup_delivery' ? 'Please pay when your laundry is delivered.' : 'Please pay when you pick up your laundry.')
-      : (o.fulfillment === 'pickup_delivery' ? 'Keep this receipt for your records.' : 'Keep this receipt for laundry pick-up.');
-    var f2 = R.biz.receipt_footer || 'Thank you for choosing Dewata Clean.';
-    txt(f1, W / 2, y, fitFont(ctx, f1, '', 18, W - 2 * P, 12), RC.muted, 'center'); y += 28;
-    txt(f2, W / 2, y, fitFont(ctx, f2, '', 18, W - 2 * P, 12), RC.muted, 'center'); y += 28;
-    return y + 24;
+      : 'Thank you for your payment!';
+    txt(f1, W / 2, y, fitFont(ctx, f1, '', 20, W - 2 * P, 12), PP.label, 'center'); y += 36;
+    var f2 = 'Thank you for washing at ' + (/laundry/i.test(name) ? name : name + ' Laundry') + '!';
+    ctx.font = 'bold 21px ' + FONT;
+    wrapLines(ctx, f2, W - 2 * P - 40).forEach(function (ln) { txt(ln, W / 2, y, 'bold 21px ' + FONT, PP.ink, 'center'); y += 30; });
+    var f3 = String(R.biz.receipt_footer || '').trim();
+    if (f3 && !/^thank you for choosing/i.test(f3)) { txt(f3, W / 2, y, fitFont(ctx, f3, '', 18, W - 2 * P, 12), PP.label, 'center'); y += 28; }
+    y += 18;
+    ctx.fillStyle = PP.band; ctx.fillRect(0, y, W, 58);
+    txt('Fresh Laundry, Happy Days ♡', W / 2, y + 37, 'bold 20px ' + FONT, PP.ink, 'center');
+    return y + 58;
   }
 
   function makeReceiptCanvas(R) {
@@ -249,12 +268,8 @@ dcModule('ReceiptView', function () {
     var text = cancelled
       ? 'Hello ' + c.full_name + ', your order ' + o.order_code + ' with ' + bizName + ' has been cancelled.' + (d.refund_total > 0 ? ' A refund of ' + enMoney(d.refund_total) + ' has been processed.' : '') + ' Thank you.'
       : invoice
-      ? 'Hello ' + c.full_name + ', here is your invoice ' + o.order_code + ' from ' + bizName + ' (Total ' + enMoney(o.total) + ', UNPAID). Thank you!'
-      : 'Hello ' + c.full_name + ', thank you for choosing ' + bizName + '! Your receipt ' + o.order_code + ' (Total ' + enMoney(o.total) + ', PAID) is attached.';
-    if (!cancelled && !o.partner_property) {
-      var etxt = o.current_delivery_at ? 'Estimated delivery: ' + enDate(o.current_delivery_at) : o.est_completion_at ? 'Estimated ready: ' + enDate(o.est_completion_at) : '';
-      if (etxt) text += ' ' + etxt + '.';
-    }
+      ? 'Hello! 😊\n\nHere is your laundry invoice for your reference.\n\nThank you for choosing ' + bizName + '! 💜'
+      : 'Payment received, thank you! 😊🙏\n\nWe truly appreciate your trust in ' + bizName + '. Have a lovely day! 💜';
     var waUrl = waNum ? 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(text) : '';
 
     var img = document.createElement('img');

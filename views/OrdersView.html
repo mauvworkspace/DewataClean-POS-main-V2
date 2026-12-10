@@ -943,45 +943,58 @@ dcModule('OrdersView', function () {
   function buildReport(d) {
     var o = d.order, c = d.customer, paid = !!d.payment && d.payment.status === 'lunas';
     var created = wparts(o.created_at), L = [];
-    L.push('🏷️ ' + o.order_code);
+    // format: "10 Des | 19.00 WITA"
+    function dw(w) { return w ? w.d + ' ' + MONTHS[w.m - 1] + ' | ' + tDot(w) + ' WITA' : '-'; }
+    L.push('🏷️ ORDER ' + o.order_code);
     if (o.status === 'Dibatalkan') L.push('❌ DIBATALKAN');
-    if (created) L.push('📅 ' + dShort(created) + ' | ' + tDot(created));
     L.push('👤 ' + c.full_name);
     L.push('📱 +' + digits(c.whatsapp));
     L.push('');
-    d.items.forEach(function (i) {
-      L.push('📋 Layanan: ' + i.package_name);
-      if (!o.weighed && i.unit === 'kg') { L.push('📦 Jumlah: belum ditimbang'); return; }
-      if (i.exact && !o.weighed) { L.push('📦 Jumlah: belum ditimbang'); return; }
-      var billed = DC.billed(i.quantity, i.min_qty, i.exact);
-      L.push('📦 Jumlah: ' + i.quantity + ' ' + i.unit + (billed !== i.quantity ? ' (ditagih ' + billed + ' ' + i.unit + ')' : ''));
-    });
-    if (o.partner_property) {
-      L.push('🏨 ' + o.partner_property + (o.partner_room ? ' - Kamar ' + o.partner_room : ''));
-      L.push('🛍️ Jumlah kantong: ' + (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' (CLEAN ' + (o.bag_clean_kg || 0) + ' kg | TREATMENT ' + (o.bag_treat_kg || 0) + ' kg)' : ''));
+    var pick = wparts(o.pickup_scheduled_at), loc = o.location || c.address;
+    if (o.fulfillment === 'pickup_delivery') {
+      L.push('📍 LOKASI PICKUP');
+      if (o.partner_property) L.push(o.partner_property + (o.partner_room ? '\nRoom ' + o.partner_room : ''));
+      else if (loc) L.push(loc);
+      if (o.map_link) L.push('🗺️ ' + o.map_link);
+      L.push('🛵 Pickup: ' + dw(pick));
+      if (o.delivery_km) L.push('🛣️ Jarak antar: ' + o.delivery_km + ' km' + (o.delivery_fee ? ' (ongkir ' + rp(o.delivery_fee) + ')' : ' (gratis ongkir)'));
+    } else {
+      L.push('🏪 DROP-OFF DI OUTLET');
+      if (created) L.push('📅 Diterima: ' + dw(wparts(o.outlet_received_at) || created));
     }
     L.push('');
-    L.push('💰 ' + (o.weighed ? 'Rp' + Number(o.total).toLocaleString('id-ID') : 'Harga final setelah ditimbang') + ' | ' + (paid ? '🟢 Lunas' : '🔴 Belum Lunas'));
-    if (o.notes) { L.push(''); L.push('📝 Catatan: ' + o.notes); }
-    if (o.extra_notes) { L.push('📝 ' + o.extra_notes); }
+    L.push('🧺 DETAIL PESANAN');
+    d.items.forEach(function (i) {
+      L.push('・Layanan: ' + i.package_name);
+      if (!o.weighed && (i.unit === 'kg' || i.exact)) return;
+      var billed = DC.billed(i.quantity, i.min_qty, i.exact);
+      L.push('・Jumlah: ' + String(i.quantity).replace('.', ',') + ' ' + i.unit + (billed !== i.quantity ? ' (ditagih ' + String(billed).replace('.', ',') + ' ' + i.unit + ')' : ''));
+    });
+    if (o.partner_property) L.push('・Kantong: ' + (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' (CLEAN ' + (o.bag_clean_kg || 0) + ' kg | TREATMENT ' + (o.bag_treat_kg || 0) + ' kg)' : ''));
+    if (o.notes) L.push('・Catatan: ' + o.notes);
+    if (o.extra_notes) L.push('・' + o.extra_notes);
     L.push('');
-    var pick = wparts(o.pickup_scheduled_at);
-    if (o.fulfillment === 'pickup_delivery') L.push('🛵 Pickup : ' + when(pick, created));
-    else L.push('🏪 Drop-off di outlet');
-    var loc = o.location || c.address;
-    if (loc) L.push('📍 ' + loc);
-    if (o.map_link) L.push('🗺️ ' + o.map_link);
-    if (o.fulfillment === 'pickup_delivery' && o.delivery_km) L.push('🛣️ Jarak antar: ' + o.delivery_km + ' km' + (o.delivery_fee ? ' (ongkir ' + rp(o.delivery_fee) + ')' : ' (gratis ongkir)'));
+    if (paid) {
+      L.push('🟢 LUNAS');
+      L.push('💳 Pembayaran: ' + payTextOf(d.payment));
+    } else {
+      L.push('🔴 BELUM LUNAS');
+    }
+    if (o.weighed) L.push('💰 Total: ' + rp(o.total));
     L.push('');
-    var ref = pick || created, est;
+    var est;
     var hasShoe = d.items.some(function (i) { return i.unit === 'pasang'; });
-    if (o.current_delivery_at) est = when(wparts(o.current_delivery_at), ref);
-    else if (o.est_completion_at) est = when(wparts(o.est_completion_at), ref);
+    if (o.current_delivery_at) est = dw(wparts(o.current_delivery_at)) + ' ⏰';
+    else if (o.est_completion_at) est = dw(wparts(o.est_completion_at)) + ' ⏰';
     else if (o.partner_property) est = 'Mengikuti kesepakatan partner';
     else if (hasShoe) est = '6-12 jam setelah barang diterima outlet';
-    else est = '-';
+    else {
+      var md = 0; d.items.forEach(function (i) { if (Number(i.duration_minutes) > md) md = Number(i.duration_minutes); });
+      var pd = o.pickup_scheduled_at ? new Date(o.pickup_scheduled_at) : null;
+      est = (o.fulfillment === 'pickup_delivery' && pd && !isNaN(pd.getTime()) && md) ? dw(wparts(new Date(pd.getTime() + md * 60000).toISOString())) + ' ⏰' : 'Dihitung setelah barang diterima outlet';
+    }
     L.push('⏳ Estimasi Selesai:');
-    L.push('⏰ ' + est);
+    L.push('・' + est);
     return L.join('\n');
   }
   DC.buildReport = buildReport;
