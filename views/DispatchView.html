@@ -75,6 +75,7 @@ dcModule('DispatchView', function () {
     opt = opt || {};
     var c = mk('div', 'dsp-card' + (t.unclaimed_alert || t.needs_reassignment ? ' alert' : ''));
     var hd = mk('div', 'hd');
+    if (t.brand_multi && t.brand_name) { var bt = mk('span', 'dsp-tag', t.brand_name); if (t.brand_color) { bt.style.background = t.brand_color; bt.style.color = '#fff'; } hd.appendChild(bt); }
     hd.appendChild(mk('span', 'dsp-tag ' + (t.type === 'pickup' ? 'pick' : 'del'), t.type === 'pickup' ? 'JEMPUT' : 'ANTAR'));
     if (t.express) hd.appendChild(mk('span', 'dsp-tag exp', 'EXPRESS'));
     if (t.zone_name) hd.appendChild(mk('span', 'dsp-tag', t.zone_name));
@@ -85,6 +86,7 @@ dcModule('DispatchView', function () {
     var dbn = Number(t.distance_bonus || 0), oth = Number(t.commission || 0) - dbn;
     if (dbn > 0 || oth > 0) c.appendChild(mk('div', 'ln mut', 'Rincian bayaran: ' + [dbn > 0 ? 'bonus jarak ' + rp(dbn) : '', oth > 0 ? (t.express ? 'express/komisi ' : 'komisi ') + rp(oth) : ''].filter(Boolean).join(' + ')));
     c.appendChild(mk('div', 'ln', t.order_code + ' · ' + (t.customer_name || '-')));
+    if (t.brand_multi && t.brand_outlet) c.appendChild(mk('div', 'ln mut', '🏪 Outlet: ' + t.brand_outlet + ' (' + (t.brand_name || '') + ')'));
     if (t.address) c.appendChild(mk('div', 'ln', '📍 ' + t.address));
     if (t.items) c.appendChild(mk('div', 'ln mut', t.items));
     if (t.scheduled_at) c.appendChild(mk('div', 'ln mut', (t.type === 'pickup' ? 'Jadwal jemput: ' : 'Jadwal antar: ') + hhmm(t.scheduled_at)));
@@ -310,6 +312,8 @@ dcModule('DispatchView', function () {
       fld(c2, 'bonus_round', 'Dibulatkan ke kelipatan (Rp)', cf.bonus_round, true);
       fld(c2, 'express_bonus', 'Bonus Express per tugas (Rp)', cf.express_bonus, true);
       fld(c2, 'default_fee', 'Komisi dasar per tugas (Rp, 0 = tidak dipakai)', cf.default_fee, true);
+      fld(c2, 'default_base_salary', 'Gaji pokok default untuk kurir baru (Rp/bulan)', cf.default_base_salary, true);
+      c2.appendChild(mk('div', 'ln mut', 'Acuan: UMK Badung 2026 Rp 3.791.003; mulai 1 Jan 2027 UMK Badung Rp 4.900.000. Gaji kurir yang sudah ada diubah di kartu kurir masing-masing.'));
       var pv = mk('div', 'ln mut'); c2.appendChild(pv);
       function prev() {
         var fk = g.bonus_free_km.value.replace(',', '.'), pk = g.bonus_per_km.value.replace(/[^\d]/g, ''), rd = Number(g.bonus_round.value.replace(/[^\d]/g, '') || 0);
@@ -377,6 +381,7 @@ dcModule('DispatchView', function () {
     t.appendChild(tb);
     var tf = mk('tfoot'), fr = mk('tr'); fr.appendChild(mk('td', '', 'Total')); for (var i = 0; i < 4; i++) fr.appendChild(mk('td', '', '')); fr.appendChild(mk('td', '', rp(R.total))); tf.appendChild(fr); t.appendChild(tf);
     var sc = mk('div', 'dsp-scroll'); sc.appendChild(t); c.appendChild(sc);
+    R.rows.forEach(function (x) { var ks = Object.keys(x.by_brand || {}); if (ks.length > 1) c.appendChild(mk('div', 'ln mut', x.name + ' per brand: ' + ks.map(function (k) { return k + ' ' + x.by_brand[k].tasks + ' tugas ' + rp(x.by_brand[k].pay); }).join(' · '))); });
     c.appendChild(mk('div', 'ln mut', 'Dihitung dari tugas yang selesai (barang diterima outlet / pelanggan) pada bulan itu. Gaji pokok diisi di kartu kurir di atas.'));
     host.appendChild(c);
   }
