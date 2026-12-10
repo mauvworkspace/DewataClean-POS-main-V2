@@ -124,6 +124,7 @@
   .tcust { font-weight:700; color:#2b2150; margin-top:2px; }
   .t-note { color:#7a4b9a; background:#F3E8FB; padding:2px 8px; border-radius:8px; display:inline-block; }
   .t-pickup { color:#b4541a; font-weight:700; }
+  .t-target { color:#17683f; font-weight:700; }
   .tag { display:inline-block; padding:1px 9px; border-radius:99px; font-size:12px; font-weight:700; }
   .tag-pu { background:#FFE3D1; color:#a8460f; } .tag-do { background:#DDF3E6; color:#1b7f4b; }
   .odrow strong:first-child { color:var(--brand); }
@@ -748,10 +749,11 @@ dcModule('OrdersView', function () {
       var meta = mk('div', 'ometa');
       function mline(ic, node) { var d = mk('div'); d.appendChild(mk('span', 'mi', ic)); d.appendChild(node); meta.appendChild(d); return d; }
       if (o.location) { var ln = mk('div'); ln.appendChild(DC.locNode(o.location, o.map_link)); meta.appendChild(ln); }
-      if (o.pickup_scheduled_at && o.fulfillment === 'pickup_delivery') mline('🚚', mk('span', 't-pickup', 'Pickup ' + fdate(o.pickup_scheduled_at)));
       var dmade = mk('span'); dmade.appendChild(mk('span', 't-date', 'Dibuat ' + fdate(o.created_at))); dmade.appendChild(document.createTextNode(' '));
       dmade.appendChild(mk('span', 'tag ' + (o.fulfillment === 'pickup_delivery' ? 'tag-pu' : 'tag-do'), DC.FUL[o.fulfillment] || o.fulfillment));
       mline('📅', dmade);
+      if (o.pickup_scheduled_at && o.fulfillment === 'pickup_delivery') mline('🚚', mk('span', 't-pickup', 'Pickup ' + fdate(o.pickup_scheduled_at)));
+      if (o.ready_at && o.status !== 'Dibatalkan') mline('🎯', mk('span', 't-target', (o.fulfillment === 'pickup_delivery' ? 'Target delivery ' : 'Target selesai ') + fdate(o.ready_at)));
       if (o.extra_notes) mline('📝', mk('span', 't-note', o.extra_notes));
       row.appendChild(meta);
       // chip: tenggat (berkedip < 1 jam), kurir, peringatan
