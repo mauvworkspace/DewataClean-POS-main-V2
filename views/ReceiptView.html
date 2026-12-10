@@ -213,11 +213,10 @@ dcModule('ReceiptView', function () {
       ? (o.fulfillment === 'pickup_delivery' ? 'Please pay when your laundry is delivered.' : 'Please pay when you pick up your laundry.')
       : 'Thank you for your payment!';
     txt(f1, W / 2, y, fitFont(ctx, f1, '', 20, W - 2 * P, 12), PP.label, 'center'); y += 36;
-    var f2 = 'Thank you for washing at ' + (/laundry/i.test(name) ? name : name + ' Laundry') + '!';
+    // kalimat ungu = "Teks penutup nota" di Pengaturan; bila kosong pakai kalimat bawaan
+    var f2 = String(R.biz.receipt_footer || '').trim() || ('Thank you for washing at ' + (/laundry/i.test(name) ? name : name + ' Laundry') + '!');
     ctx.font = 'bold 21px ' + FONT;
     wrapLines(ctx, f2, W - 2 * P - 40).forEach(function (ln) { txt(ln, W / 2, y, 'bold 21px ' + FONT, PP.ink, 'center'); y += 30; });
-    var f3 = String(R.biz.receipt_footer || '').trim();
-    if (f3 && !/^thank you for choosing/i.test(f3)) { txt(f3, W / 2, y, fitFont(ctx, f3, '', 18, W - 2 * P, 12), PP.label, 'center'); y += 28; }
     y += 18;
     ctx.fillStyle = PP.band; ctx.fillRect(0, y, W, 58);
     txt('Fresh Laundry, Happy Days ♡', W / 2, y + 37, 'bold 20px ' + FONT, PP.ink, 'center');
