@@ -127,6 +127,28 @@ dcModule('DispatchView', function () {
     late0 = n; var base = TITLES['v-kur'] || 'Tugas Kurir'; document.title = (n ? '⚠ ' + n + ' terlambat · ' : '') + base + ' · Dewata Clean';
   }
 
+  // ================= PEMBARUAN HAMPIR REALTIME =================
+  // Tiap 3 detik (saat aplikasi terbuka & terlihat) cek penanda perubahan data di server (dispatch.status → rev).
+  // Kalau berubah, kirim sinyal 'dcrev' → daftar pesanan, papan dispatch, dan halaman kurir memuat ulang diam-diam.
+  var REV = { last: null, busy: false };
+  async function revTick() {
+    if (REV.busy || document.hidden || !state.user) return;
+    REV.busy = true;
+    try {
+      var r = await call('dispatch.status', {}, { quiet: true });
+      if (!r || !r.ok || !r.data || r.data.rev == null) return;
+      var rv = String(r.data.rev);
+      if (REV.last !== null && rv !== REV.last) window.dispatchEvent(new CustomEvent('dcrev', { detail: r.data }));
+      REV.last = rv;
+    } catch (e) {} finally { REV.busy = false; }
+  }
+  setInterval(revTick, 3000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) revTick(); });
+  window.addEventListener('dcrev', function () {
+    if (!$('v-kur').classList.contains('hidden') && K.tab !== 'e') kurLoad(true);
+    if (!$('v-dsp').classList.contains('hidden') && (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) dspLoad(true);
+  });
+
   // ================= KURIR =================
   var K = { tab: 'o', data: null, timer: null, earn: 'today', earnData: null };
   function kurStop() { if (K.timer) { clearInterval(K.timer); K.timer = null; } }
@@ -136,7 +158,7 @@ dcModule('DispatchView', function () {
     kurStop(); K.timer = setInterval(function () {
       if ($('v-kur').classList.contains('hidden')) { kurStop(); return; }
       if (K.tab !== 'e') kurLoad(true);
-    }, 10000);
+    }, 30000);   // cadangan; pembaruan cepat lewat sinyal 'dcrev'
   };
   async function kurLoad(quiet) {
     var r = await call('courier.view', {}, { quiet: quiet });
@@ -220,7 +242,7 @@ dcModule('DispatchView', function () {
   function dspStop() { if (D.timer) { clearInterval(D.timer); D.timer = null; } }
   DC.openDispatch = async function () {
     $('dMsg').textContent = ''; show('v-dsp'); await dspLoad(false);
-    dspStop(); D.timer = setInterval(function () { if ($('v-dsp').classList.contains('hidden')) { dspStop(); return; } if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) dspLoad(true); }, 15000);
+    dspStop(); D.timer = setInterval(function () { if ($('v-dsp').classList.contains('hidden')) { dspStop(); return; } if (!document.activeElement || !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) dspLoad(true); }, 30000);   // cadangan; cepat lewat 'dcrev'
   };
   $('btnDspBack').onclick = function () { dspStop(); goHome(); };
   async function dspLoad(quiet) {
@@ -382,6 +404,7 @@ dcModule('DispatchView', function () {
     sv.onclick = function () { send({ zone_rotation: on.value === 'true', rotation_hour: String(hr.value).replace(/[^\d]/g, '') || '6' }, sv, 'Pengaturan rolling tersimpan.'); };
     now.onclick = function () { if (!confirm('Bagi ulang zona semua kurir sekarang? Zona yang diatur manual hari ini akan diganti.')) return; send({ rotate_now: true }, now, 'Zona sudah dibagi ulang.'); };
     row.appendChild(sv); row.appendChild(now); c.appendChild(row);
+    c.appendChild(mk('div', 'ln mut', '“Simpan” menyimpan saklar & jam rolling. “Putar sekarang” langsung membagi ulang zona semua kurir untuk HARI INI (tanpa menunggu jam rolling) — dipakai misalnya saat ada kurir baru masuk, kurir izin/libur mendadak, atau setelah zona diubah. Zona yang diatur manual hari ini akan diganti.'));
     var R = d.rotation || [];
     if (R.length) {
       c.appendChild(mk('div', 'ln', 'Riwayat 7 hari'));

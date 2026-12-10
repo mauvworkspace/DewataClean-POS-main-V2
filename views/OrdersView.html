@@ -2,9 +2,12 @@
   .cname { font-size:22px; font-weight:800; line-height:1.25; display:block; margin:2px 0; }
   .wacopy { background:none; border:0; padding:2px 0; margin:0; font:inherit; font-weight:700; color:var(--brand); cursor:pointer; text-align:left; width:auto; box-shadow:none; }
   .wacopy:hover { opacity:.75; } .wacopy:active { transform:scale(.97); }
-  #dcToast { position:fixed; left:50%; bottom:88px; transform:translate(-50%, 14px); background:#2f2750; color:#fff; padding:10px 18px; border-radius:999px; font-weight:700; font-size:14px; box-shadow:0 8px 22px rgba(47,39,80,.4); opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:200; }
-  #dcUndo { position:fixed; left:50%; bottom:88px; transform:translateX(-50%); background:#2f2750; color:#fff; padding:8px 8px 8px 18px; border-radius:999px; font-weight:700; font-size:14px; box-shadow:0 8px 22px rgba(47,39,80,.4); z-index:210; display:flex; gap:12px; align-items:center; max-width:94vw; }
-  #dcUndo button { margin:0; width:auto; padding:8px 16px; border-radius:999px; background:#fbdc8a; color:#3b2f63; font-weight:800; }
+  #dcToast { position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); transform:translate(-50%, 14px); width:max-content; max-width:min(92vw, 460px); box-sizing:border-box; background:#2f2750; color:#fff; padding:11px 16px; border-radius:14px; font-weight:600; font-size:14px; line-height:1.4; text-align:center; box-shadow:0 10px 26px rgba(47,39,80,.35); opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:200; }
+  #dcUndo { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); margin:0 auto; max-width:460px; box-sizing:border-box; background:#2f2750; color:#fff; padding:10px 10px 10px 16px; border-radius:16px; font-weight:600; font-size:14px; line-height:1.4; box-shadow:0 12px 30px rgba(47,39,80,.4); z-index:210; display:flex; gap:12px; align-items:center; animation:dcUp .22s ease-out; }
+  #dcUndo span { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+  #dcUndo button { flex:none; margin:0; width:auto; min-width:0; padding:9px 14px; border-radius:12px; background:#fbdc8a; color:#3b2f63; font-weight:800; font-size:14px; white-space:nowrap; box-shadow:none; }
+  @keyframes dcUp { from { transform:translateY(16px); opacity:0; } to { transform:none; opacity:1; } }
+  body:has(#odFloat) #dcUndo, body:has(#odFloat) #dcToast { bottom:calc(150px + env(safe-area-inset-bottom, 0px)); }   /* jangan menumpuk bilah peringatan tenggat */
   #dcToast.show { opacity:1; transform:translate(-50%, 0); }
 
   .cards { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:12px; }
@@ -79,6 +82,35 @@
   .recvbar button:disabled { opacity:.6; }
   .recvnote { display:inline-block; margin-top:6px; background:#FFF1C9; color:#8a5a00; font-weight:700; font-size:12px; padding:3px 10px; border-radius:99px; }
   .rcimg { max-width:100%; border-radius:8px; border:1px solid var(--line); }
+  /* kartu pesanan v2: lebih lega */
+  .odrow.ov2 { padding:14px 16px 12px; }
+  .ov2 .ohead { border-bottom:0; padding-bottom:0; margin-bottom:6px; align-items:flex-start; }
+  .ov2 .ohead .ocode { font-size:12.5px; font-weight:700; letter-spacing:.3px; color:#7b74a3; padding-top:3px; }
+  .odrow.ov2 strong.ocode:first-child { color:#7b74a3; }
+  .ov2 .ohead .oprice { font-size:19px; font-weight:800; color:var(--brand); }
+  .ov2 .ocust { font-size:18px; font-weight:800; color:#2b2150; line-height:1.25; margin:0 0 2px; overflow-wrap:anywhere; }
+  .ov2 .ophone { margin-bottom:8px; }
+  .ov2 .ophone .wacopy { font-size:13px; font-weight:600; color:#6b6590; background:#F2EFFA; padding:3px 10px; border-radius:99px; }
+  .ov2 .opkg { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0 8px; font-size:13px; }
+  .ov2 .opkg .t-pkg { background:#EEE9FA; padding:3px 10px; border-radius:99px; }
+  .ov2 .ometa { display:grid; gap:4px; font-size:13px; color:#5d587a; padding:8px 10px; background:#FAF9FD; border-radius:12px; }
+  .ov2 .ometa > div { display:flex; gap:6px; align-items:flex-start; flex-wrap:wrap; line-height:1.45; }
+  .ov2 .ometa .mi { flex:none; width:18px; text-align:center; }
+  .ov2 .ometa > div > :not(.mi) { flex:1 1 0; min-width:0; }
+  .ov2 .ometa > div.noi { padding-left:0; }
+  .ov2 .ochips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center; }
+  .odl { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:99px; font-size:12.5px; font-weight:800; background:#EEE9FA; color:#4b3d8f; }
+  .odl.soon { background:#FFF1D6; color:#B45F00; }
+  .odl.urgent { background:#FFE2C7; color:#C2410C; animation:odlBlink 1s ease-in-out infinite; }
+  .odl.late { background:#c0392b; color:#fff; animation:odlBlink .8s ease-in-out infinite; }
+  @keyframes odlBlink { 0%,100% { opacity:1; box-shadow:0 0 0 0 rgba(232,89,12,.45); } 50% { opacity:.55; box-shadow:0 0 0 6px rgba(232,89,12,0); } }
+  .ocour { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:99px; font-size:12.5px; font-weight:800; background:#E3F4EA; color:#17683f; }
+  .ocour.wait { background:#FFF1C9; color:#8a5a00; }
+  .ocour.done { background:#EEF0F3; color:#4b5563; }
+  .ov2 .ofoot { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:10px; border-top:1px dashed #e3ddf0; }
+  .ov2 .ofoot .opills { display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-width:0; }
+  .ov2 .ofoot button.fin { margin:0; }
+  @media (prefers-reduced-motion:reduce) { .odl.urgent, .odl.late, #dcUndo { animation:none; } }
 
   .rdy.soon { color:#C77700; }
   .tline { font-size:13px; margin-top:3px; line-height:1.5; }
@@ -427,7 +459,8 @@ dcModule('OrdersView', function () {
       window.scrollTo(0, y);
     } finally { syncBusy = false; }
   }
-  setInterval(syncTick, 10000);
+  setInterval(syncTick, 30000);   // cadangan; pembaruan cepat lewat sinyal 'dcrev' (cek penanda data tiap 3 detik)
+  window.addEventListener('dcrev', function () { syncTick(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) syncTick(); });
   window.addEventListener('focus', function () { syncTick(); });
   var homeCache = {};   // hasil terakhir per kueri: tampil seketika, lalu disegarkan diam-diam
@@ -561,7 +594,7 @@ dcModule('OrdersView', function () {
     if (isNaN(ms)) return null;
     var m = Math.round(Math.abs(ms) / 60000), t = m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt';
     if (ms < 0) return { cls: 'late', txt: 'Terlambat ' + t, ms: ms };
-    return { cls: ms < 7200000 ? 'soon' : '', txt: 'Siap dalam ' + t, ms: ms };
+    return { cls: ms < 7200000 ? 'soon' : '', urgent: ms < 3600000, txt: 'Siap dalam ' + t, ms: ms };
   }
 
   // ----- peringatan tenggat: bilah mengambang + judul tab berkedip -----
@@ -679,62 +712,77 @@ dcModule('OrdersView', function () {
     var pages = Math.ceil(rows.length / PER);
     if (page >= pages) page = pages - 1;
     rows.slice(page * PER, page * PER + PER).forEach(function (o, ix) {
-      var row = mk('div', 'urow odrow');
+      var row = mk('div', 'urow odrow ov2');
       row.appendChild(mk('span', 'sn', String(page * PER + ix + 1)));
       if (o.is_partner) row.classList.add('oc-pt');
-      var top = mk('div', 'utop');
-      var left = mk('div');
+      // kepala: kode pesanan + harga
       var head = mk('div', 'ohead');
       var codeEl = mk('strong', 'ocode', o.order_code + (o.partner_label ? ' · ' + o.partner_label : '')); head.appendChild(codeEl);
       if (o.is_partner) codeEl.appendChild(mk('span', 'chip-pt', '🏢 Partner'));
-      left.appendChild(mk('div', 'tcust', '👤 ' + o.customer_name));
+      head.appendChild(mk('strong', 'oprice', rp(o.total) + (needWeigh(o) ? '*' : '')));
+      row.appendChild(head);
+      // pelanggan
+      row.appendChild(mk('div', 'ocust', o.customer_name));
       var waD = digits(o.whatsapp);
       if (waD) {
         var wb = mk('button', 'wacopy', '📞 ' + o.whatsapp); wb.type = 'button'; wb.title = 'Ketuk untuk menyalin nomor';
         wb.onclick = function (ev) { ev.stopPropagation(); DC.copyText(waD, 'Nomor Ter-copy'); };
-        var ww = mk('div'); ww.appendChild(wb); left.appendChild(ww);
+        var ww = mk('div', 'ophone'); ww.appendChild(wb); row.appendChild(ww);
       }
-      if (o.items_summary) {
-        var il = mk('div', 'tline');
-        if (o.is_partner && o.bag_count) { il.appendChild(mk('span', 't-bag', '🧺 ' + o.bag_count + ' kantong')); il.appendChild(document.createTextNode(' ')); }
-        String(o.items_summary).split(', ').forEach(function (part, ix) {
+      // paket
+      if (o.items_summary || (o.is_partner && o.bag_count)) {
+        var il = mk('div', 'opkg');
+        if (o.is_partner && o.bag_count) il.appendChild(mk('span', 't-bag', '🧺 ' + o.bag_count + ' kantong'));
+        String(o.items_summary || '').split(', ').forEach(function (part) {
+          if (!part) return;
           var seg = part.split(' · ');
-          if (ix) il.appendChild(document.createTextNode('  +  '));
           il.appendChild(mk('span', 't-pkg', seg[0]));
-          if (seg[1]) { il.appendChild(document.createTextNode(' ')); il.appendChild(mk('span', 't-qty', seg.slice(1).join(' · '))); }
+          if (seg[1]) il.appendChild(mk('span', 't-qty', seg.slice(1).join(' · ')));
         });
-        left.appendChild(il);
+        row.appendChild(il);
       }
-      if (o.location) { var ll = mk('div', 'tline'); ll.appendChild(DC.locNode(o.location, o.map_link)); left.appendChild(ll); }
-      var dl = mk('div', 'tline');
-      dl.appendChild(mk('span', 't-date', '📅 Dibuat ' + fdate(o.created_at)));
-      dl.appendChild(document.createTextNode(' '));
-      dl.appendChild(mk('span', 'tag ' + (o.fulfillment === 'pickup_delivery' ? 'tag-pu' : 'tag-do'), DC.FUL[o.fulfillment] || o.fulfillment));
-      left.appendChild(dl);
-      if (o.pickup_scheduled_at && o.fulfillment === 'pickup_delivery') left.appendChild(mk('div', 'tline t-pickup', '🚚 Pickup: ' + fdate(o.pickup_scheduled_at)));
+      // info: lokasi, jadwal, dibuat
+      var meta = mk('div', 'ometa');
+      function mline(ic, node) { var d = mk('div'); d.appendChild(mk('span', 'mi', ic)); d.appendChild(node); meta.appendChild(d); return d; }
+      if (o.location) { var ln = mk('div'); ln.appendChild(DC.locNode(o.location, o.map_link)); meta.appendChild(ln); }
+      if (o.pickup_scheduled_at && o.fulfillment === 'pickup_delivery') mline('🚚', mk('span', 't-pickup', 'Pickup ' + fdate(o.pickup_scheduled_at)));
+      var dmade = mk('span'); dmade.appendChild(mk('span', 't-date', 'Dibuat ' + fdate(o.created_at))); dmade.appendChild(document.createTextNode(' '));
+      dmade.appendChild(mk('span', 'tag ' + (o.fulfillment === 'pickup_delivery' ? 'tag-pu' : 'tag-do'), DC.FUL[o.fulfillment] || o.fulfillment));
+      mline('📅', dmade);
+      if (o.extra_notes) mline('📝', mk('span', 't-note', o.extra_notes));
+      row.appendChild(meta);
+      // chip: tenggat (berkedip < 1 jam), kurir, peringatan
       var ri = readyInfo(o);
       row.classList.add(o.status === 'Selesai' ? 'oc-done' : o.status === 'Dibatalkan' ? 'oc-canc' : ri && ri.cls === 'late' ? 'oc-late' : ri && ri.cls === 'soon' ? 'oc-soon' : (o.is_partner && o.payment_status === 'lunas' ? 'oc-paid' : 'oc-wait'));
-      if (ri) left.appendChild(ri.cls === 'late' ? mk('div', 'rdy late', '⚠ ' + ri.txt) : mk('div', 'rdy ' + ri.cls, ri.txt));
-      if (needWeigh(o)) left.appendChild(mk('span', 'chipw', 'BELUM DITIMBANG'));
+      var chips = mk('div', 'ochips');
+      if (ri) chips.appendChild(mk('span', 'odl ' + (ri.cls === 'late' ? 'late' : ri.urgent ? 'urgent' : ri.cls), (ri.cls === 'late' ? '⚠ ' : '⏱ ') + ri.txt));
+      var cr = o.courier;
+      if (cr && cr.status) {
+        var jt = cr.type === 'pickup' ? 'jemput' : 'antar';
+        if (cr.status === 'tersedia') chips.appendChild(mk('span', 'ocour wait', '🛵 Menunggu kurir (' + jt + ')'));
+        else if (cr.final) chips.appendChild(mk('span', 'ocour done', '✓ ' + (cr.type === 'pickup' ? 'Dijemput' : 'Diantar') + ' ' + (cr.name || 'kurir')));
+        else chips.appendChild(mk('span', 'ocour', '🛵 Diambil ' + (cr.name || 'kurir') + ' · ' + jt));
+      }
+      if (needWeigh(o)) chips.appendChild(mk('span', 'chipw', 'BELUM DITIMBANG'));
       var canRecv = DC.isEditor() && waitRecv(o) && o.status !== 'Dibatalkan' && filter !== 'deleted';
-      if (canRecv) left.appendChild(mk('span', 'recvnote', '⏳ Menunggu barang diterima di outlet'));
-      if (o.pending_kind) left.appendChild(mk('div', 'muted', '⏳ Menunggu izin Owner (' + (o.pending_kind === 'weigh' ? 'timbangan' : 'metode bayar') + ')'));
-      if (o.extra_notes) left.appendChild(mk('div', 'tline t-note', '📝 ' + o.extra_notes));
-      if (o.delete_reason) left.appendChild(mk('div', 'muted', 'Alasan hapus: ' + o.delete_reason));
-      var right = mk('div');
-      head.appendChild(mk('strong', 'oprice', rp(o.total) + (needWeigh(o) ? '*' : '')));
-      row.appendChild(head);
-      right.appendChild(DC.statusPill(o.status));
-      if (o.status !== 'Dibatalkan') right.appendChild(DC.payPill(o.payment_status, o.payment_method, o.payment_split));
-      else if (o.payment_status === 'lunas') right.appendChild(mk('span', 'pill', o.refund_total > 0 ? 'Refund ' + rp(o.refund_total) : 'Lunas, tanpa refund'));
-      top.appendChild(left); top.appendChild(right); row.appendChild(top);
+      if (canRecv) chips.appendChild(mk('span', 'recvnote', '⏳ Menunggu barang diterima di outlet'));
+      if (chips.childNodes.length) row.appendChild(chips);
+      if (o.pending_kind) row.appendChild(mk('div', 'muted', '⏳ Menunggu izin Owner (' + (o.pending_kind === 'weigh' ? 'timbangan' : 'metode bayar') + ')'));
+      if (o.delete_reason) row.appendChild(mk('div', 'muted', 'Alasan hapus: ' + o.delete_reason));
+      // kaki: status & pembayaran + tombol aksi
+      var foot = mk('div', 'ofoot'), pills = mk('div', 'opills');
+      pills.appendChild(DC.statusPill(o.status));
+      if (o.status !== 'Dibatalkan') pills.appendChild(DC.payPill(o.payment_status, o.payment_method, o.payment_split));
+      else if (o.payment_status === 'lunas') pills.appendChild(mk('span', 'pill', o.refund_total > 0 ? 'Refund ' + rp(o.refund_total) : 'Lunas, tanpa refund'));
+      foot.appendChild(pills);
       if (DC.isEditor() && o.weighed && o.status !== 'Selesai' && o.status !== 'Dibatalkan' && (['Siap Diambil', 'Siap Diantar', 'Sedang Diantar'].indexOf(o.status) >= 0 || o.payment_status === 'lunas') && filter !== 'deleted') {
         // Prosedur: tidak ada yang boleh menyelesaikan pesanan sebelum lunas (semua peran, termasuk partner).
         var paidOk = o.payment_status === 'lunas';
         var fb = mk('button', paidOk ? 'fin' : 'fin lunasi', paidOk ? 'Selesai' : 'Lunasi'); fb.type = 'button';
         fb.onclick = function (ev) { ev.stopPropagation(); if (paidOk) quickFinish(o); else DC.openDetail(o.order_id); };
-        right.appendChild(fb);
+        foot.appendChild(fb);
       }
+      row.appendChild(foot);
       if (canRecv) {
         var rb = mk('div', 'recvbar'), rbtn = mk('button', '', '📥 Terima di Outlet'); rbtn.type = 'button';
         var armed = false, tm = null;
