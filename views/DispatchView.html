@@ -45,6 +45,7 @@
       <h3 class="dsp-h">Kurir</h3><div id="dCouriers"></div>
       <div id="dOwnerOnly" class="hidden">
         <h3 class="dsp-h">Rekap gaji kurir</h3><div id="dPay"></div>
+        <h3 class="dsp-h">Rolling zona harian</h3><div id="dRot"></div>
         <h3 class="dsp-h">Outlet &amp; rumus bonus jarak</h3><div id="dCfg"></div>
         <h3 class="dsp-h">Zona &amp; jarak dari outlet</h3><div id="dZones"></div>
       </div>
@@ -277,7 +278,8 @@ dcModule('DispatchView', function () {
     if (!d.couriers.length) C.appendChild(mk('div', 'muted', 'Belum ada akun kurir.'));
     d.couriers.forEach(function (k) {
       var c = mk('div', 'dsp-card'); c.appendChild(mk('div', 'ln', k.name + (k.is_active ? '' : ' (nonaktif)') + ' · ' + k.active_tasks + ' tugas berjalan'));
-      var row = mk('div', 'dsp-row'); var zi = mk('input'); zi.value = k.zone_ids; zi.placeholder = 'Zona prioritas, contoh: A,B'; zi.maxLength = 20;
+      if (d.cfg && d.cfg.zone_rotation) c.appendChild(mk('div', 'ln mut', 'Zona diatur otomatis oleh rolling harian; perubahan manual berlaku sampai rolling berikutnya.'));
+      var row = mk('div', 'dsp-row'); var zi = mk('input'); zi.value = k.zone_ids; zi.placeholder = 'Zona prioritas, contoh: BS-1,BS-2'; zi.maxLength = 40;
       var av = mk('select'); [['true', 'Siap menerima'], ['false', 'Offline']].forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; if (String(k.available) === x[0]) o.selected = true; av.appendChild(o); });
       var sal = null;
       if (isOwner()) { sal = mk('input'); sal.inputMode = 'numeric'; sal.placeholder = 'Gaji pokok / bulan (Rp)'; sal.value = String(k.base_salary || 0); sal.title = 'Gaji pokok per bulan (hanya Owner)'; }
@@ -296,6 +298,7 @@ dcModule('DispatchView', function () {
     $('dOwnerOnly').classList.toggle('hidden', !isOwner());
     if (isOwner()) {
       dspPayPaint(d.payroll);
+      dspRotPaint(d);
       var cf = d.cfg;
       function bonusOf(km, fk, pk, rd) { var raw = Math.max(0, Number(km || 0) - Number(fk || 0)) * Number(pk || 0); return rd > 0 ? Math.round(raw / rd) * rd : raw; }
       // ----- outlet & rumus -----
@@ -363,6 +366,30 @@ dcModule('DispatchView', function () {
         c.appendChild(b); Z.appendChild(c);
       });
     }
+  }
+
+  // ---------- rolling zona harian (owner) ----------
+  function dspRotPaint(d) {
+    var host = $('dRot'); host.textContent = ''; var cf = d.cfg || {}, c = mk('div', 'dsp-card');
+    c.appendChild(mk('div', 'ln mut', 'Bila ON, setiap hari pada jam di bawah (WITA) zona prioritas kurir dibagi ulang bergiliran supaya adil: hari ini zona dekat, besok zona jauh, dan seterusnya. Kurir berstatus Offline dilewati. Zona tetap hanya prioritas; setelah jendela prioritas, order terbuka untuk semua kurir.'));
+    c.appendChild(mk('span', 'dsp-lbl', 'Rolling otomatis'));
+    var on = mk('select'); [['false', 'OFF (zona diatur manual)'], ['true', 'ON (bergiliran tiap hari)']].forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; if (String(!!cf.zone_rotation) === x[0]) o.selected = true; on.appendChild(o); }); c.appendChild(on);
+    c.appendChild(mk('span', 'dsp-lbl', 'Jam rolling setiap hari (0-23, WITA)'));
+    var hr = mk('input'); hr.inputMode = 'numeric'; hr.value = String(cf.rotation_hour == null ? 6 : cf.rotation_hour); c.appendChild(hr);
+    if (cf.rotation_last) c.appendChild(mk('div', 'ln mut', 'Rolling terakhir: ' + cf.rotation_last));
+    var row = mk('div', 'dsp-row'), sv = mk('button', 'ghost', 'Simpan'), now = mk('button', 'ghost', 'Putar sekarang');
+    async function send(p, b, msg) { busy(b, true); var r = await call('dispatch.cfgSave', p); busy(b, false); if (!r.ok) { handleErr(r, 'dMsg'); return; } D.data = r.data; dspPaint(); $('dMsg').textContent = msg; }
+    sv.onclick = function () { send({ zone_rotation: on.value === 'true', rotation_hour: String(hr.value).replace(/[^\d]/g, '') || '6' }, sv, 'Pengaturan rolling tersimpan.'); };
+    now.onclick = function () { if (!confirm('Bagi ulang zona semua kurir sekarang? Zona yang diatur manual hari ini akan diganti.')) return; send({ rotate_now: true }, now, 'Zona sudah dibagi ulang.'); };
+    row.appendChild(sv); row.appendChild(now); c.appendChild(row);
+    var R = d.rotation || [];
+    if (R.length) {
+      c.appendChild(mk('div', 'ln', 'Riwayat 7 hari'));
+      var t = mk('table', 'dsp-tbl'), tb = mk('tbody');
+      R.forEach(function (x) { var tr = mk('tr'); tr.appendChild(mk('td', '', x.date)); tr.appendChild(mk('td', '', x.name)); tr.appendChild(mk('td', '', x.zone_ids || '-')); tb.appendChild(tr); });
+      t.appendChild(tb); var sc = mk('div', 'dsp-scroll'); sc.appendChild(t); c.appendChild(sc);
+    }
+    host.appendChild(c);
   }
 
   // ---------- rekap gaji (owner) ----------
