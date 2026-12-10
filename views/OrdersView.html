@@ -1,6 +1,7 @@
 <style>
   .cname { font-size:22px; font-weight:800; line-height:1.25; display:block; margin:2px 0; }
   .wacopy { background:none; border:0; padding:2px 0; margin:0; font:inherit; font-weight:700; color:var(--brand); cursor:pointer; text-align:left; width:auto; box-shadow:none; }
+  .waic{display:inline-flex;vertical-align:-3px;margin-right:5px}.waic svg{display:block}
   .wacopy:hover { opacity:.75; } .wacopy:active { transform:scale(.97); }
   #dcToast { position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); transform:translate(-50%, 14px); width:max-content; max-width:min(92vw, 460px); box-sizing:border-box; background:#2f2750; color:#fff; padding:11px 16px; border-radius:14px; font-weight:600; font-size:14px; line-height:1.4; text-align:center; box-shadow:0 10px 26px rgba(47,39,80,.35); opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:200; }
   #dcUndo { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); margin:0 auto; max-width:460px; box-sizing:border-box; background:#2f2750; color:#fff; padding:10px 10px 10px 16px; border-radius:16px; font-weight:600; font-size:14px; line-height:1.4; box-shadow:0 12px 30px rgba(47,39,80,.4); z-index:210; display:flex; gap:12px; align-items:center; animation:dcUp .22s ease-out; }
@@ -312,6 +313,8 @@ dcModule('OrdersView', function () {
     var tm = setTimeout(function () { t.remove(); }, 12000);
     b.onclick = async function () { clearTimeout(tm); b.disabled = true; b.textContent = 'Membatalkan…'; try { await run(); } finally { t.remove(); } };
   };
+  function waIco() { var s = document.createElement('span'); s.className = 'waic'; s.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M8.9 7.2c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4l-2-1c-.3-.1-.5-.1-.7.1l-.9 1.2c-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2z"/></svg>'; return s; }
+  function waLabel(el, num) { el.textContent = ''; el.appendChild(waIco()); el.appendChild(document.createTextNode(num)); return el; }
   DC.copyText = function (text, msg) {
     function ok() { DC.toast(msg || 'Ter-copy'); }
     function old() {
@@ -725,7 +728,7 @@ dcModule('OrdersView', function () {
       row.appendChild(mk('div', 'ocust', o.customer_name));
       var waD = digits(o.whatsapp);
       if (waD) {
-        var wb = mk('button', 'wacopy', '📞 ' + o.whatsapp); wb.type = 'button'; wb.title = 'Ketuk untuk menyalin nomor';
+        var wb = waLabel(mk('button', 'wacopy'), o.whatsapp); wb.type = 'button'; wb.title = 'Ketuk untuk menyalin nomor';
         wb.onclick = function (ev) { ev.stopPropagation(); DC.copyText(waD, 'Nomor Ter-copy'); };
         var ww = mk('div', 'ophone'); ww.appendChild(wb); row.appendChild(ww);
       }
@@ -1108,7 +1111,7 @@ dcModule('OrdersView', function () {
     cRow.appendChild(mk('strong', 'cname', d.customer.full_name));
     var wa = digits(d.customer.whatsapp);
     if (wa) {
-      var a = mk('button', 'wacopy', '📋 ' + d.customer.whatsapp);
+      var a = waLabel(mk('button', 'wacopy'), d.customer.whatsapp);
       a.type = 'button'; a.title = 'Ketuk untuk menyalin nomor';
       a.onclick = function () { DC.copyText(wa, 'Nomor Ter-copy'); };
       var w = mk('div'); w.appendChild(a); cRow.appendChild(w);

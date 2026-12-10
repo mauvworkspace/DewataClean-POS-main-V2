@@ -30,6 +30,11 @@
     .zrow .zt{flex:1;min-width:0}.zrow .zt b{display:block}.zrow .zt small{color:#6b6880}
     .zrow .zb{font-weight:800;color:#17683f;white-space:nowrap;text-align:right}.zrow .zb small{display:block;color:#6b6880;font-weight:600}
     .zrow.off{opacity:.6}
+    .leaflet-tooltip.ztip{font-size:11px;line-height:1.3;padding:2px 6px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+    .leaflet-tooltip.ztip b{font-weight:800}
+    .dsp-draw{background:#fff7e6;border:1px solid #f3c77a;border-radius:14px;padding:10px 12px;margin:8px 0}
+    .dsp-draw .dsp-row{margin-top:8px}
+    #dMap.drawing{outline:3px solid #f3a43a;cursor:crosshair}
     #dMap{height:320px;border-radius:16px;overflow:hidden;border:1px solid var(--line,#e3e0ea);background:#eef}
     .kcard .khead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
     .kcard .kav{width:38px;height:38px;border-radius:50%;background:#ece9f5;color:#3b2f63;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
@@ -72,8 +77,8 @@
           <div id="dPay"></div>
         </div>
         <div id="dsZona" class="dsec hidden">
-          <div class="dsp-sec">Peta zona (perkiraan wilayah)</div><div id="dMap"></div>
-          <span class="dsp-help">Titik ungu = outlet. Lingkaran = perkiraan wilayah tiap zona (bukan batas resmi). Ubah titik tengah &amp; radius di form zona.</span>
+          <div class="dsp-sec">Peta zona</div><div id="dDraw"></div><div id="dMap"></div>
+          <span class="dsp-help">Titik ungu = outlet. Warna = wilayah tiap zona, awalnya mengikuti batas desa OpenStreetMap (perkiraan, bukan batas resmi). Bentuk bisa digambar ulang lewat form zona → ✏️ Gambar ulang. Peta hanya gambaran: zona sebuah pesanan ditentukan dari kata kunci alamatnya, dan pesanan di luar zona tetap bisa diterima.</span>
           <div class="dsp-sec">Daftar zona</div><div id="dZones"></div>
           <div class="dsp-sec">Rolling zona harian</div><div id="dRot"></div>
         </div>
@@ -315,7 +320,7 @@ dcModule('DispatchView', function () {
     tabs.forEach(function (x) {
       var b = mk('button', D.tab === x[0] ? 'act' : 'ghost'); b.type = 'button'; var sp = x[1].split(' ');
       b.appendChild(mk('span', 'ti', sp[0])); b.appendChild(mk('span', '', sp.slice(1).join(' ')));
-      b.onclick = function () { D.tab = x[0]; dspTabs(); dspShowTab(); if (x[0] === 'zona') dspMapPaint(D.data); };
+      b.onclick = function () { if (DRAW.zid && x[0] !== 'zona') drawStop(); D.tab = x[0]; dspTabs(); dspShowTab(); if (x[0] === 'zona') dspMapPaint(D.data); };
       T.appendChild(b);
     });
     dspShowTab();
@@ -455,8 +460,19 @@ dcModule('DispatchView', function () {
       zf('distance_km', 'Jarak dari outlet (km, lewat jalan)', String(z.distance_km || 0).replace('.', ','), 'contoh 7,5', false, 'Dasar bonus jarak. Ukur di Google Maps dari outlet ke patokan zona.'); f.distance_km.inputMode = 'decimal';
       zf('distance_note', 'Deskripsi jarak', z.distance_note, 'contoh: Patokan Pantai Melasti 11 km, 26 mnt (Google Maps)', true);
       zf('keywords', 'Kata kunci alamat (pisah koma)', z.keywords, 'contoh: bingin,padang padang,~pecatu', true, 'Dipakai mengenali zona dari alamat pelanggan. Nama tempat spesifik dicek dulu; kata umum (nama desa) diawali ~ dan baru dipakai kalau tidak ada yang spesifik.');
-      zf('center', 'Titik tengah di peta (lintang, bujur)', z.center_lat != null ? z.center_lat + ', ' + z.center_lng : '', 'contoh: -8.8070, 115.1150', false, 'Di Google Maps: tekan lama / klik kanan titik di tengah zona → salin angka koordinat → tempel di sini.');
-      zf('radius_km', 'Radius lingkaran di peta (km)', String(z.radius_km || 2.5).replace('.', ','), 'contoh 2,5'); f.radius_km.inputMode = 'decimal';
+      if (!z.fresh) {
+        var npt = (z.area || []).reduce(function (n, r) { return n + r.length; }, 0);
+        c.appendChild(mk('span', 'dsp-lbl', 'Bentuk wilayah di peta'));
+        c.appendChild(mk('span', 'dsp-help', npt ? 'Sudah ada bentuk wilayah (' + npt + ' titik). Lingkaran di bawah hanya dipakai kalau bentuk dihapus.' : 'Belum ada bentuk wilayah; peta memakai lingkaran di bawah.'));
+        var ar = mk('div', 'dsp-row'), bd = mk('button', 'ghost', '✏️ Gambar ulang di peta'); bd.type = 'button';
+        bd.onclick = function () { drawStart(z); }; ar.appendChild(bd);
+        if (npt) { var bc = mk('button', 'ghost', 'Pakai lingkaran saja'); bc.type = 'button';
+          bc.onclick = async function () { if (!confirm('Hapus bentuk wilayah ' + z.zone_id + ' dan pakai lingkaran saja?')) return; busy(bc, true); var r = await call('dispatch.zoneSave', { zone_id: z.zone_id, area: null }); busy(bc, false); if (!r.ok) { handleErr(r, 'dMsg'); return; } D.data = r.data; dspPaint(); $('dMsg').textContent = 'Zona ' + z.zone_id + ' kembali memakai lingkaran.'; };
+          ar.appendChild(bc); }
+        c.appendChild(ar);
+      }
+      zf('center', 'Titik tengah lingkaran (lintang, bujur)', z.center_lat != null ? z.center_lat + ', ' + z.center_lng : '', 'contoh: -8.8070, 115.1150', false, 'Di Google Maps: tekan lama / klik kanan titik di tengah zona → salin angka koordinat → tempel di sini.');
+      zf('radius_km', 'Radius lingkaran (km)', String(z.radius_km || 2.5).replace('.', ','), 'contoh 2,5'); f.radius_km.inputMode = 'decimal';
       zf('base_fee', 'Komisi dasar khusus zona (Rp, opsional)', String(z.base_fee || 0));
       var act = mk('select'); [['true', 'Aktif'], ['false', 'Nonaktif']].forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; if (String(!!z.is_active) === x[0]) o.selected = true; act.appendChild(o); });
       c.appendChild(mk('span', 'dsp-lbl', 'Status zona')); c.appendChild(act);
@@ -495,27 +511,65 @@ dcModule('DispatchView', function () {
   async function dspMapPaint(d) {
     if (!d || !isOwner()) return;
     var host = $('dMap'); if (!host) return;
-    var sig = JSON.stringify([d.cfg.outlet_lat, d.cfg.outlet_lng, d.zones.map(function (z) { return [z.zone_id, z.name, z.is_active, z.center_lat, z.center_lng, z.radius_km]; })]);
+    var sig = JSON.stringify([d.cfg.outlet_lat, d.cfg.outlet_lng, d.cfg.outlet_name, d.zones.map(function (z) { return [z.zone_id, z.name, z.is_active, z.center_lat, z.center_lng, z.radius_km, z.area, z.distance_km, z.distance_bonus]; })]);
     try { var L = await loadLeaflet(); } catch (e) { host.textContent = 'Peta tidak bisa dimuat (cek koneksi internet).'; return; }
     if ($('dsZona').classList.contains('hidden')) return;
     if (!MAP.map) {
       MAP.map = L.map(host, { scrollWheelZoom: false });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(MAP.map);
+      MAP.map.on('click', function (ev) { if (!DRAW.zid) return; DRAW.pts.push([+ev.latlng.lat.toFixed(5), +ev.latlng.lng.toFixed(5)]); drawPaint(); });
     }
     setTimeout(function () { MAP.map.invalidateSize(); }, 60);
     if (sig === MAP.sig && MAP.layer) return;
-    MAP.sig = sig;
+    var first = !MAP.sig; MAP.sig = sig;
     if (MAP.layer) MAP.layer.remove();
     MAP.layer = L.featureGroup().addTo(MAP.map);
     d.zones.forEach(function (z, ix) {
-      if (z.center_lat == null || !z.is_active) return;
-      var col = ZCOL[ix % ZCOL.length];
-      L.circle([Number(z.center_lat), Number(z.center_lng)], { radius: Number(z.radius_km || 2.5) * 1000, color: col, weight: 2, fillColor: col, fillOpacity: .18 })
-        .bindTooltip(z.zone_id + ' · ' + z.name + '<br>' + String(z.distance_km).replace('.', ',') + ' km · ' + rp(z.distance_bonus), { permanent: true, direction: 'center', className: '' }).addTo(MAP.layer);
+      if (!z.is_active) return;
+      var col = ZCOL[ix % ZCOL.length], shape = null, tip = '<b>' + z.zone_id + '</b> ' + z.name + '<br>' + String(z.distance_km).replace('.', ',') + ' km · ' + rp(z.distance_bonus);
+      var faded = DRAW.zid && DRAW.zid !== z.zone_id;
+      if (z.area && z.area.length) shape = L.polygon(z.area, { color: col, weight: 2, fillColor: col, fillOpacity: faded ? .06 : .25, opacity: faded ? .35 : 1 });
+      else if (z.center_lat != null) shape = L.circle([Number(z.center_lat), Number(z.center_lng)], { radius: Number(z.radius_km || 2.5) * 1000, color: col, weight: 2, dashArray: '6 4', fillColor: col, fillOpacity: faded ? .05 : .15 });
+      if (shape) shape.bindTooltip(tip, { permanent: true, direction: 'center', className: 'ztip' }).addTo(MAP.layer);
     });
     var la = parseFloat(d.cfg.outlet_lat), lo = parseFloat(d.cfg.outlet_lng);
-    if (!isNaN(la) && !isNaN(lo)) L.circleMarker([la, lo], { radius: 9, color: '#fff', weight: 3, fillColor: '#3b2f63', fillOpacity: 1 }).bindTooltip('🏪 ' + (d.cfg.outlet_name || 'Outlet'), { permanent: true, direction: 'top', offset: [0, -8] }).addTo(MAP.layer);
-    try { MAP.map.fitBounds(MAP.layer.getBounds(), { padding: [16, 16] }); } catch (e) { MAP.map.setView([-8.8, 115.17], 12); }
+    if (!isNaN(la) && !isNaN(lo)) L.circleMarker([la, lo], { radius: 8, color: '#fff', weight: 3, fillColor: '#3b2f63', fillOpacity: 1 }).bindTooltip('🏪 ' + (d.cfg.outlet_name || 'Outlet'), { permanent: true, direction: 'top', offset: [0, -8], className: 'ztip' }).addTo(MAP.layer);
+    if (first || !DRAW.zid) { try { MAP.map.fitBounds(MAP.layer.getBounds(), { padding: [10, 10] }); } catch (e) { MAP.map.setView([-8.8, 115.17], 12); } }
+  }
+
+  // ---------- gambar ulang bentuk zona (ketuk peta) ----------
+  var DRAW = { zid: '', name: '', pts: [], layer: null };
+  function drawStart(z) {
+    DRAW.zid = z.zone_id; DRAW.name = z.name; DRAW.pts = [];
+    D.tab = 'zona'; dspTabs(); MAP.sig = ''; dspMapPaint(D.data); drawPaint();
+    $('dDraw').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function drawStop() {
+    DRAW.zid = ''; DRAW.pts = []; if (DRAW.layer) { DRAW.layer.remove(); DRAW.layer = null; }
+    $('dDraw').textContent = ''; $('dMap').classList.remove('drawing'); MAP.sig = ''; dspMapPaint(D.data);
+  }
+  function drawPaint() {
+    var box = $('dDraw'); box.textContent = '';
+    if (!DRAW.zid) return;
+    $('dMap').classList.add('drawing');
+    var c = mk('div', 'dsp-draw');
+    c.appendChild(mk('b', '', '✏️ Menggambar ' + DRAW.zid + ' · ' + DRAW.name));
+    c.appendChild(mk('span', 'dsp-help', 'Ketuk peta di sepanjang batas wilayah, berurutan keliling (minimal 3 titik). Geser/zoom peta seperti biasa. Bentuk lama baru diganti setelah Simpan. Titik sekarang: ' + DRAW.pts.length));
+    var row = mk('div', 'dsp-row');
+    var u = mk('button', 'ghost', '↶ Hapus titik terakhir'); u.type = 'button'; u.disabled = !DRAW.pts.length; u.onclick = function () { DRAW.pts.pop(); drawPaint(); };
+    var x = mk('button', 'ghost', 'Batal'); x.type = 'button'; x.onclick = drawStop;
+    var sv = mk('button', '', 'Simpan bentuk'); sv.type = 'button'; sv.disabled = DRAW.pts.length < 3;
+    sv.onclick = async function () {
+      busy(sv, true); var r = await call('dispatch.zoneSave', { zone_id: DRAW.zid, area: [DRAW.pts] }); busy(sv, false);
+      if (!r.ok) { handleErr(r, 'dMsg'); return; }
+      var zid = DRAW.zid; D.data = r.data; drawStop(); dspPaint(); $('dMsg').textContent = 'Bentuk wilayah ' + zid + ' tersimpan.';
+    };
+    row.appendChild(u); row.appendChild(x); row.appendChild(sv); c.appendChild(row); box.appendChild(c);
+    if (!window.L || !MAP.map) return;
+    if (DRAW.layer) DRAW.layer.remove();
+    DRAW.layer = L.featureGroup().addTo(MAP.map);
+    if (DRAW.pts.length >= 2) L.polygon(DRAW.pts, { color: '#f08c00', weight: 3, fillColor: '#f08c00', fillOpacity: .25, dashArray: DRAW.pts.length < 3 ? '4 4' : null }).addTo(DRAW.layer);
+    DRAW.pts.forEach(function (p, i) { L.circleMarker(p, { radius: 5, color: '#fff', weight: 2, fillColor: i ? '#f08c00' : '#c92a2a', fillOpacity: 1 }).addTo(DRAW.layer); });
   }
 
   // ---------- rolling zona harian (owner) ----------

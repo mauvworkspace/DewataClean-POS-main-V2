@@ -11,6 +11,7 @@
   #v-ordnew .bub.tot > .bt { color:#2b2150; }
   .ptcard { background:var(--brand3); border-radius:12px; padding:10px 12px; margin-top:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
   .ptcard .pn { font-weight:800; font-size:16px; color:#2b2150; }
+  .waic{display:inline-flex;vertical-align:-3px;margin-right:5px}.waic svg{display:block}
   .ptcard .wacopy { background:none; border:0; padding:2px 0; margin:0; font:inherit; font-weight:700; color:var(--brand); cursor:pointer; text-align:left; width:auto; box-shadow:none; }
   .ptcard .miss { color:#a32a1d; font-size:13px; }
   .chip { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--brand3); border-radius:10px; padding:10px 12px; margin-top:6px; }
@@ -441,7 +442,7 @@ dcModule('SalesView', function () {
     list.slice(0, 100).forEach(function (c) {
       var row = mk('div', 'urow' + (custShowDeleted ? ' off' : ''));
       row.appendChild(mk('strong', '', c.full_name));
-      row.appendChild(mk('div', 'muted', c.whatsapp + (c.address ? ' · ' + c.address : '')));
+      row.appendChild(waLabel(mk('div', 'muted'), c.whatsapp + (c.address ? ' · ' + c.address : '')));
       if (c.notes) row.appendChild(mk('div', 'muted', 'Catatan: ' + c.notes));
       row.appendChild(mk('div', 'muted', c.order_count + ' pesanan' + (c.open_orders ? ', ' + c.open_orders + ' masih berjalan' : '')));
       if (custShowDeleted && c.delete_reason) row.appendChild(mk('div', 'muted', 'Alasan hapus: ' + c.delete_reason));
@@ -615,22 +616,24 @@ dcModule('SalesView', function () {
     left.appendChild(mk('div', 'pn', partnerCust.full_name));
     var wa = digits(partnerCust.whatsapp);
     if (wa) {
-      var a = mk('button', 'wacopy', '📞 ' + partnerCust.whatsapp); a.type = 'button'; a.title = 'Ketuk untuk menyalin nomor';
+      var a = waLabel(mk('button', 'wacopy'), partnerCust.whatsapp); a.type = 'button'; a.title = 'Ketuk untuk menyalin nomor';
       a.onclick = function () { DC.copyText(wa, 'Nomor Ter-copy'); };
       var w = mk('div'); w.appendChild(a); left.appendChild(w);
-    } else left.appendChild(mk('div', 'miss', '📞 Nomor WhatsApp belum diisi'));
+    } else { var mw = mk('div', 'miss'); mw.appendChild(waIco()); mw.appendChild(document.createTextNode('Nomor WhatsApp belum diisi')); left.appendChild(mw); }
     left.appendChild(mk('div', partnerCust.address ? 'muted' : 'miss', '📍 ' + (partnerCust.address || 'Alamat belum diisi')));
     var acts = mk('div', 'acts'); acts.style.marginTop = '0';
     acts.appendChild(smallBtn('Edit', function () { openCustForm('edit', partnerCust, true, true); }));
     box.appendChild(left); box.appendChild(acts);
   }
 
+  function waIco() { var s = document.createElement('span'); s.className = 'waic'; s.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M8.9 7.2c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4l-2-1c-.3-.1-.5-.1-.7.1l-.9 1.2c-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2z"/></svg>'; return s; }
+  function waLabel(el, num) { el.textContent = ''; el.appendChild(waIco()); el.appendChild(document.createTextNode(num)); return el; }
   function renderChosen() {
     var box = $('slNoChosen'); box.textContent = '';
     if (chosen) {
       var left = mk('div');
       left.appendChild(mk('strong', '', chosen.full_name));
-      left.appendChild(mk('div', 'muted', chosen.whatsapp));
+      left.appendChild(waLabel(mk('div', 'muted'), chosen.whatsapp));
       left.appendChild(mk('div', 'muted', chosen.address ? chosen.address : 'Alamat belum diisi'));
       var acts = mk('div', 'acts'); acts.style.marginTop = '0';
       acts.appendChild(smallBtn('Edit', function () { openCustForm('edit', chosen, true); }));
@@ -654,7 +657,7 @@ dcModule('SalesView', function () {
     list.forEach(function (c) {
       var row = mk('div', 'urow clk');
       row.appendChild(mk('strong', '', c.full_name));
-      row.appendChild(mk('div', 'muted', c.whatsapp));
+      row.appendChild(waLabel(mk('div', 'muted'), c.whatsapp));
       row.onclick = function () { chosen = c; renderChosen(); };
       box.appendChild(row);
     });
