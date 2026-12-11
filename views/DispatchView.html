@@ -643,6 +643,7 @@ dcModule('DispatchView', function () {
     R.rows.forEach(function (x) { var l = attLine(x); if (l) c.appendChild(mk('div', 'ln mut', x.name + ': ' + l)); });
     c.appendChild(mk('div', 'ln mut', 'Dihitung dari tugas yang selesai (barang diterima outlet / pelanggan) pada bulan itu. Gaji pokok diisi di kartu kurir di atas. Potongan (bolos, izin, telat) dan bayaran lembur diatur Owner di Absensi Karyawan → Atur; hanya lembur yang disetujui dibayar.'));
     host.appendChild(c);
+    if (isOwner() && DC.openGaji) { var gb = mk('button', 'ghost', '💰 Buka Menu Gaji (semua pengaturan gaji)'); gb.type = 'button'; gb.onclick = function () { DC.openGaji(); }; host.appendChild(gb); }
     var AD = (R.admins || []);
     if (AD.length) {
       var c3 = mk('div', 'dsp-card'); c3.appendChild(mk('b', '', 'Gaji Admin (gaji pokok + lembur − potongan)'));

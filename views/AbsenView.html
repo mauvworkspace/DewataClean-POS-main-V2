@@ -786,7 +786,9 @@ dcModule('AbsenView', function () {
     });
     var psv = mk('button', '', 'Simpan potongan'); psv.type = 'button';
     psv.onclick = function () { var q = {}; Object.keys(pin).forEach(function (k) { q[k] = String(pin[k].value).replace(/\D/g, '') || '0'; }); oSend('att.payCfgSave', q, psv, 'Potongan tersimpan.'); };
-    pc.appendChild(psv); H.appendChild(pc);
+    pc.appendChild(psv);
+    if (DC.openGaji) { var gl = mk('button', '', '💰 Semua pengaturan gaji ada di Menu Gaji'); gl.type = 'button'; gl.style.marginTop = '8px'; gl.onclick = function () { DC.openGaji('pot'); }; pc.appendChild(gl); }
+    H.appendChild(pc);
     var lc = mk('div', 'ab-card'); lc.appendChild(mk('b', '', '🕒 Bayaran lembur'));
     lc.appendChild(mk('span', 'ab-help', 'Tarif per jam. Hanya lembur yang sudah DISETUJUI yang dibayar (dihitung per menit). 0 = lembur tidak dibayar.'));
     var lr = mk('div', 'ab-date'), li = mk('input'); li.inputMode = 'numeric'; li.value = String(d.ot_rate_hour || 0); var lsv = mk('button', '', 'Simpan'); lsv.type = 'button';
