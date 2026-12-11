@@ -24,7 +24,68 @@ dcModule('NavView', function () {
     var b = ham.querySelector('.bdg'); if (b) b.remove();
     var nb = (info.alerts || 0) + (info.attBadge || 0);
     if (vis && nb) ham.appendChild(mk('span', 'bdg', String(nb)));
+    if (typeof paintBell === 'function') { paintBell(); if (vis && Date.now() - (NT.at || 0) > 20000) ntfLoad(null, true); }
   }
+  // ---------- lonceng notifikasi (pojok kanan atas) ----------
+  var bcss = document.createElement('style');
+  bcss.textContent = '#dcBell{position:relative;order:9;margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;border:0;background:var(--brand3,#ece6f7);box-shadow:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}'
+    + '#dcBell.hidden{display:none}#dcBell .bdg{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#d9534f;color:#fff;font:700 11px/20px sans-serif;text-align:center;padding:0 5px}'
+    + '#dcNtfOv{position:fixed;inset:0;background:rgba(30,24,50,.35);z-index:300;display:none}#dcNtfOv.on{display:block}'
+    + '#dcNtf{position:fixed;top:70px;right:10px;width:min(380px,94vw);max-height:72vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 14px 44px rgba(30,24,50,.35);z-index:301;display:none;padding:12px}#dcNtf.on{display:block}'
+    + '#dcNtf h3{margin:2px 4px 8px;font-size:17px;color:#3b2f63;display:flex;align-items:center;justify-content:space-between;gap:8px}#dcNtf h3 button{width:auto;margin:0;padding:6px 10px;font-size:12px;border-radius:10px}'
+    + '#dcNtf .nt{display:block;width:100%;text-align:left;border:0;margin:0 0 6px;padding:10px 12px;border-radius:12px;background:#f6f4fb;color:#3b2f63;font-size:14px;line-height:1.35}'
+    + '#dcNtf .nt.un{background:#fff4d6;box-shadow:inset 3px 0 0 #e0a100}#dcNtf .nt b{display:block;font-size:14px}#dcNtf .nt span{display:block;color:#6b6880;font-size:13px;margin-top:2px;word-break:break-word}#dcNtf .nt small{display:block;color:#8a85a3;font-size:11px;margin-top:3px}'
+    + '#dcNtf .em{color:#6b6880;font-size:14px;padding:14px 6px;text-align:center}';
+  document.head.appendChild(bcss);
+  var bell = mk('button'); bell.id = 'dcBell'; bell.type = 'button'; bell.setAttribute('aria-label', 'Notifikasi'); bell.className = 'hidden'; bell.textContent = '🔔';
+  (brand || document.body).appendChild(bell);
+  var nov = mk('div'); nov.id = 'dcNtfOv'; var npn = mk('div'); npn.id = 'dcNtf'; document.body.appendChild(nov); document.body.appendChild(npn);
+  var NT = { unread: 0, items: [], at: 0 };
+  function ntfWhen(iso) {
+    try { var d = new Date(iso), p = function (n) { return String(n).padStart(2, '0'); };
+      var w = new Date(d.getTime() + (d.getTimezoneOffset() + 480) * 60000);   // tampil WITA
+      return p(w.getDate()) + '/' + p(w.getMonth() + 1) + ' ' + p(w.getHours()) + ':' + p(w.getMinutes()) + ' WITA'; } catch (e) { return ''; }
+  }
+  function paintBell() {
+    var vis = !!state.user && $('v-login').classList.contains('hidden') && $('loading').classList.contains('hidden');
+    bell.classList.toggle('hidden', !vis);
+    var b = bell.querySelector('.bdg'); if (b) b.remove();
+    var n = (NT.unread || 0) + (((role() === 'owner' || role() === 'admin') && info.alerts) ? 1 : 0);
+    if (vis && n) bell.appendChild(mk('span', 'bdg', String(NT.unread || '!')));
+    if (vis && !n) { /* tidak ada kabar */ }
+  }
+  async function ntfLoad(arg, quiet) {
+    if (!state.user) return;
+    var r = await call('ntf.list', arg || {}, { quiet: quiet !== false });
+    if (r && r.ok) { NT.unread = r.data.unread; NT.items = r.data.items; NT.at = Date.now(); paintBell(); if (npn.classList.contains('on')) drawNtf(); }
+  }
+  function closeNtf() { npn.classList.remove('on'); nov.classList.remove('on'); }
+  function drawNtf() {
+    npn.textContent = '';
+    var h = mk('h3'); h.appendChild(mk('span', '', '🔔 Notifikasi'));
+    if (NT.unread) { var ra = mk('button', 'ghost', 'Tandai semua dibaca'); ra.type = 'button'; ra.onclick = function () { ntfLoad({ all: true }); }; h.appendChild(ra); }
+    npn.appendChild(h);
+    var oa = role() === 'owner' || role() === 'admin';
+    if (oa && info.alerts && DC.openDispatch) {
+      var da = mk('button', 'nt un'); da.type = 'button'; da.appendChild(mk('b', '', '🛵 ' + info.alerts + ' peringatan Dispatch')); da.appendChild(mk('span', '', 'Pesanan telat atau tugas belum diambil. Ketuk untuk membuka Dispatch Kurir.'));
+      da.onclick = function () { closeNtf(); DC.openDispatch(); }; npn.appendChild(da);
+    }
+    if (!NT.items.length) npn.appendChild(mk('div', 'em', 'Belum ada notifikasi.'));
+    NT.items.forEach(function (n) {
+      var b = mk('button', 'nt' + (n.read ? '' : ' un')); b.type = 'button';
+      b.appendChild(mk('b', '', n.title)); if (n.body) b.appendChild(mk('span', '', n.body)); b.appendChild(mk('small', '', ntfWhen(n.at)));
+      b.onclick = function () {
+        closeNtf(); if (!n.read) ntfLoad({ nid: n.nid });
+        if (n.tab && DC.absenGo) DC.absenGo(n.tab);
+      };
+      npn.appendChild(b);
+    });
+  }
+  bell.onclick = function () { if (npn.classList.contains('on')) { closeNtf(); return; } close(); drawNtf(); npn.classList.add('on'); nov.classList.add('on'); ntfLoad(null, true); };
+  nov.onclick = closeNtf;
+  window.addEventListener('dcrev', function () { if (state.user) ntfLoad(null, true); });
+  setInterval(function () { if (state.user && !document.hidden) ntfLoad(null, true); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && state.user) ntfLoad(null, true); });
   function close() { nav.classList.remove('on'); ov.classList.remove('on'); }
   function items() {
     var r = role(), a = [];
@@ -76,7 +137,7 @@ dcModule('NavView', function () {
       if (r.ok) { info.enabled = r.data.enabled; info.alerts = r.data.alerts; if (nav.classList.contains('on')) draw(); paintHam(); }
     }
   }
-  ham.onclick = function () { nav.classList.contains('on') ? close() : open(); };
+  ham.onclick = function () { closeNtf(); nav.classList.contains('on') ? close() : open(); };
   ov.onclick = close;
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   window.addEventListener('resize', place);

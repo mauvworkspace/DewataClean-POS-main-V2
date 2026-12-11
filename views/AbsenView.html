@@ -718,19 +718,51 @@ dcModule('AbsenView', function () {
     H.appendChild(swRow('Istirahat (Break Out / Break In)', d.break_enabled ? 'ON: karyawan menekan Mulai & Selesai Istirahat. Saat istirahat kurir tidak bisa ambil tugas.' : 'OFF: tombol istirahat disembunyikan.', d.break_enabled,
       function () { oSend('att.cfgSave', { break_enabled: !d.break_enabled }, null, 'Pengaturan istirahat tersimpan.'); }));
     var c = mk('div', 'ab-card'); c.appendChild(mk('b', '', 'Toleransi terlambat'));
-    c.appendChild(mk('span', 'ab-help', 'Presensi masuk lewat dari jam mulai shift + toleransi dicatat "telat" (jumlah menit dihitung dari jam mulai shift). Potongan gaji diatur di tahap berikutnya.'));
+    c.appendChild(mk('span', 'ab-help', 'Presensi masuk lewat dari jam mulai shift + toleransi dicatat "telat" (jumlah menit dihitung dari jam mulai shift). Potongan gaji diatur di bagian "Potongan gaji" di bawah.'));
     var row = mk('div', 'ab-date'), tol = mk('input'); tol.inputMode = 'numeric'; tol.value = String(d.late_tol_min); var sv = mk('button', '', 'Simpan'); sv.type = 'button';
     sv.onclick = function () { oSend('att.cfgSave', { late_tol_min: String(tol.value).replace(/\D/g, '') }, sv, 'Toleransi tersimpan.'); };
     row.appendChild(tol); row.appendChild(mk('span', 'ab-mut', 'menit')); row.appendChild(sv); c.appendChild(row); H.appendChild(c);
     H.appendChild(swRow('Catat lembur', d.ot_enabled ? 'ON: presensi keluar lewat dari jam selesai shift dicatat sebagai lembur.' : 'OFF: lembur tidak dicatat.', d.ot_enabled,
       function () { oSend('att.cfgSave', { ot_enabled: !d.ot_enabled }, null, 'Pengaturan lembur tersimpan.'); }));
     var c2 = mk('div', 'ab-card'); c2.appendChild(mk('b', '', 'Batas mulai lembur'));
-    c2.appendChild(mk('span', 'ab-help', 'Lembur dihitung bila presensi keluar lebih dari sekian menit setelah shift selesai (jumlah menit dihitung dari jam selesai shift). Bayaran lembur diatur di tahap berikutnya.'));
+    c2.appendChild(mk('span', 'ab-help', 'Lembur dihitung bila presensi keluar lebih dari sekian menit setelah shift selesai (jumlah menit dihitung dari jam selesai shift). Bayaran lembur diatur di bagian "Bayaran lembur" di bawah.'));
     var row2 = mk('div', 'ab-date'), otm = mk('input'); otm.inputMode = 'numeric'; otm.value = String(d.ot_min); var sv2 = mk('button', '', 'Simpan'); sv2.type = 'button';
     sv2.onclick = function () { oSend('att.cfgSave', { ot_min: String(otm.value).replace(/\D/g, '') }, sv2, 'Batas lembur tersimpan.'); };
     row2.appendChild(otm); row2.appendChild(mk('span', 'ab-mut', 'menit')); row2.appendChild(sv2); c2.appendChild(row2); H.appendChild(c2);
+    // ---- potongan gaji + bayaran lembur (masuk ke Dispatch Kurir → Gaji) ----
+    var pc = mk('div', 'ab-card'); pc.appendChild(mk('b', '', '💸 Potongan gaji'));
+    pc.appendChild(mk('span', 'ab-help', 'Isi nominal rupiah (angka saja). 0 = tidak dipotong. Cuti dan sakit yang disetujui tidak dipotong. Telat dihitung hanya bila lewat toleransi. Hasilnya otomatis masuk rekap gaji.'));
+    var pin = {};
+    [['ded_bolos', 'Bolos (per hari)'], ['ded_izin', 'Izin (per hari)'], ['ded_late', 'Telat (per kejadian)'], ['ded_late_min', 'Telat (tambahan per menit)']].forEach(function (x) {
+      var rw = mk('div', 'ab-date'), lb = mk('span', 'ab-mut', x[1]); lb.style.flex = '0 0 46%'; rw.appendChild(lb); var i = mk('input'); i.inputMode = 'numeric'; i.value = String(d[x[0]] || 0); pin[x[0]] = i; rw.appendChild(i); pc.appendChild(rw);
+    });
+    var psv = mk('button', '', 'Simpan potongan'); psv.type = 'button';
+    psv.onclick = function () { var q = {}; Object.keys(pin).forEach(function (k) { q[k] = String(pin[k].value).replace(/\D/g, '') || '0'; }); oSend('att.payCfgSave', q, psv, 'Potongan tersimpan.'); };
+    pc.appendChild(psv); H.appendChild(pc);
+    var lc = mk('div', 'ab-card'); lc.appendChild(mk('b', '', '🕒 Bayaran lembur'));
+    lc.appendChild(mk('span', 'ab-help', 'Tarif per jam. Hanya lembur yang sudah DISETUJUI yang dibayar (dihitung per menit). 0 = lembur tidak dibayar.'));
+    var lr = mk('div', 'ab-date'), li = mk('input'); li.inputMode = 'numeric'; li.value = String(d.ot_rate_hour || 0); var lsv = mk('button', '', 'Simpan'); lsv.type = 'button';
+    lsv.onclick = function () { oSend('att.payCfgSave', { ot_rate_hour: String(li.value).replace(/\D/g, '') || '0' }, lsv, 'Tarif lembur tersimpan.'); };
+    lr.appendChild(mk('span', 'ab-mut', 'Rp per jam')); lr.appendChild(li); lr.appendChild(lsv); lc.appendChild(lr); H.appendChild(lc);
+    // ---- notifikasi (hanya Owner) ----
+    var nt = mk('div', 'ab-card'); nt.appendChild(mk('b', '', '🔔 Notifikasi Telegram & lonceng'));
+    nt.appendChild(mk('span', 'ab-help', 'Hanya Owner yang bisa mengubah. Saklar Telegram berlaku untuk semua pesan Telegram (absensi dan dispatch). Hubungkan Telegram masing-masing lewat menu ☰ → Notifikasi Telegram.'));
+    H.appendChild(nt);
+    H.appendChild(swRow('Telegram (saklar utama)', d.tg_main ? 'ON: pesan Telegram dikirim sesuai saklar peran di bawah.' : 'OFF: tidak ada pesan Telegram sama sekali (lonceng di aplikasi tetap jalan).', d.tg_main,
+      function () { oSend('att.payCfgSave', { tg_main: !d.tg_main }, null, 'Saklar Telegram tersimpan.'); }));
+    [['tg_kurir', 'Telegram ke Kurir', 'tugas baru, pengingat, keputusan cuti/lembur'], ['tg_admin', 'Telegram ke Admin', 'pengajuan kurir, telat, lembur, pesanan telat'], ['tg_owner', 'Telegram ke Owner', 'semua kabar karyawan dan pesanan telat']].forEach(function (x) {
+      H.appendChild(swRow(x[1], (d[x[0]] ? 'ON: ' : 'OFF: tidak dikirim. Contoh isi: ') + x[2] + '.', d[x[0]], function () { var q = {}; q[x[0]] = !d[x[0]]; oSend('att.payCfgSave', q, null, 'Saklar tersimpan.'); }));
+    });
+    H.appendChild(swRow('Lonceng di aplikasi untuk Owner', d.app_owner ? 'ON: Owner melihat semua kabar di tombol lonceng.' : 'OFF: lonceng Owner tidak menerima kabar baru (tidak terganggu).', d.app_owner,
+      function () { oSend('att.payCfgSave', { app_owner: !d.app_owner }, null, 'Pengaturan lonceng tersimpan.'); }));
     H.appendChild(mk('div', 'ab-mut', 'Foto selfie disimpan 4 minggu lalu terhapus otomatis; catatan jam masuk/keluar tetap tersimpan.'));
   }
+  // dipakai lonceng notifikasi: buka halaman absen langsung di tab tertentu
+  DC.absenGo = function (t) {
+    if (role() === 'owner') O.tab = (['appr', 'cal', 'today'].indexOf(t) >= 0 ? t : 'today');
+    else E.tab = (['pres', 'leave', 'cal', 'appr'].indexOf(t) >= 0 ? t : 'pres');
+    return DC.openAbsen();
+  };
   $('btnAbOBack').onclick = function () { goHome(); };
   // rekap ikut diperbarui saat ada perubahan data (sinyal 'dcrev'), hanya di tab Rekap
   window.addEventListener('dcrev', async function () {

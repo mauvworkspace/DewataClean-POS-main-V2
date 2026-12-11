@@ -96,7 +96,7 @@
       </div>
       <div id="dOwnerOnly" class="hidden">
         <div id="dsGaji" class="dsec hidden">
-          <div class="dsp-intro">Rekap gaji per kurir: gaji pokok + bayaran tugas yang selesai (bonus jarak + express). Gaji pokok diubah di tab Kurir; rumus bonus di tab Atur.</div>
+          <div class="dsp-intro">Rekap gaji per kurir: gaji pokok + bayaran tugas yang selesai (bonus jarak + express) + lembur yang disetujui − potongan absensi (bolos, izin, telat). Gaji pokok diubah di tab Kurir; rumus bonus di tab Atur.</div>
           <div id="dPay"></div>
         </div>
         <div id="dsZona" class="dsec hidden">
@@ -632,15 +632,25 @@ dcModule('DispatchView', function () {
     var R = P[payWhich] || { rows: [] }, c = mk('div', 'dsp-card');
     if (!R.rows.length) { c.appendChild(mk('div', 'muted', 'Belum ada akun kurir.')); host.appendChild(c); return; }
     var t = mk('table', 'dsp-tbl'), th = mk('thead'), hr = mk('tr');
-    ['Kurir', 'Gaji pokok', 'Tugas', 'Bonus jarak', 'Express/komisi', 'Total'].forEach(function (h) { hr.appendChild(mk('th', '', h)); }); th.appendChild(hr); t.appendChild(th);
+    ['Kurir', 'Gaji pokok', 'Tugas', 'Bonus jarak', 'Express/komisi', 'Lembur', 'Potongan', 'Total'].forEach(function (h) { hr.appendChild(mk('th', '', h)); }); th.appendChild(hr); t.appendChild(th);
     var tb = mk('tbody');
-    R.rows.forEach(function (x) { var tr = mk('tr'); [x.name, rp(x.base_salary), String(x.tasks) + (x.express_tasks ? ' (' + x.express_tasks + ' exp)' : ''), rp(x.distance_bonus), rp(x.other_pay), rp(x.total)].forEach(function (v, i) { tr.appendChild(mk('td', i === 5 ? 'dsp-bon' : '', v)); }); tb.appendChild(tr); });
+    R.rows.forEach(function (x) { var tr = mk('tr'); [x.name, rp(x.base_salary), String(x.tasks) + (x.express_tasks ? ' (' + x.express_tasks + ' exp)' : ''), rp(x.distance_bonus), rp(x.other_pay), rp(x.ot_pay || 0), x.ded_total ? '−' + rp(x.ded_total) : rp(0), rp(x.total)].forEach(function (v, i) { tr.appendChild(mk('td', i === 7 ? 'dsp-bon' : '', v)); }); tb.appendChild(tr); });
     t.appendChild(tb);
-    var tf = mk('tfoot'), fr = mk('tr'); fr.appendChild(mk('td', '', 'Total')); for (var i = 0; i < 4; i++) fr.appendChild(mk('td', '', '')); fr.appendChild(mk('td', '', rp(R.total))); tf.appendChild(fr); t.appendChild(tf);
+    var tf = mk('tfoot'), fr = mk('tr'); fr.appendChild(mk('td', '', 'Total')); for (var i = 0; i < 6; i++) fr.appendChild(mk('td', '', '')); fr.appendChild(mk('td', '', rp(R.total))); tf.appendChild(fr); t.appendChild(tf);
     var sc = mk('div', 'dsp-scroll'); sc.appendChild(t); c.appendChild(sc);
     R.rows.forEach(function (x) { var ks = Object.keys(x.by_brand || {}); if (ks.length > 1) c.appendChild(mk('div', 'ln mut', x.name + ' per brand: ' + ks.map(function (k) { return k + ' ' + x.by_brand[k].tasks + ' tugas ' + rp(x.by_brand[k].pay); }).join(' · '))); });
-    c.appendChild(mk('div', 'ln mut', 'Dihitung dari tugas yang selesai (barang diterima outlet / pelanggan) pada bulan itu. Gaji pokok diisi di kartu kurir di atas.'));
+    function attLine(x) { var a = x.att || x; if (!a || a.bolos_days === undefined) return ''; return 'bolos ' + a.bolos_days + ' hari · izin ' + a.izin_days + ' hari · telat ' + a.late_count + '× (' + a.late_min + ' mnt) · lembur disetujui ' + a.ot_min + ' mnt'; }
+    R.rows.forEach(function (x) { var l = attLine(x); if (l) c.appendChild(mk('div', 'ln mut', x.name + ': ' + l)); });
+    c.appendChild(mk('div', 'ln mut', 'Dihitung dari tugas yang selesai (barang diterima outlet / pelanggan) pada bulan itu. Gaji pokok diisi di kartu kurir di atas. Potongan (bolos, izin, telat) dan bayaran lembur diatur Owner di Absensi Karyawan → Atur; hanya lembur yang disetujui dibayar.'));
     host.appendChild(c);
+    var AD = (R.admins || []);
+    if (AD.length) {
+      var c3 = mk('div', 'dsp-card'); c3.appendChild(mk('b', '', 'Admin: potongan & lembur bulan ini'));
+      c3.appendChild(mk('div', 'ln mut', 'Gaji pokok admin tidak disimpan di sistem. Tambahkan selisih ini ke gaji admin.'));
+      var t3 = mk('table', 'dsp-tbl'), h3 = mk('thead'), r3 = mk('tr'); ['Admin', 'Rincian', 'Lembur', 'Potongan', 'Selisih'].forEach(function (h) { r3.appendChild(mk('th', '', h)); }); h3.appendChild(r3); t3.appendChild(h3);
+      var b3 = mk('tbody'); AD.forEach(function (a) { var tr = mk('tr'); [a.name, attLine(a), rp(a.ot_pay || 0), a.ded_total ? '−' + rp(a.ded_total) : rp(0), (a.net_adj < 0 ? '−' : '+') + rp(Math.abs(a.net_adj || 0))].forEach(function (v, i) { tr.appendChild(mk('td', i === 4 ? 'dsp-bon' : '', v)); }); b3.appendChild(tr); });
+      t3.appendChild(b3); var sc3 = mk('div', 'dsp-scroll'); sc3.appendChild(t3); c3.appendChild(sc3); host.appendChild(c3);
+    }
   }
 
   // ---------- menu utama: saklar owner + tombol Dispatch ----------
