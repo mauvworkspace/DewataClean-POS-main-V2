@@ -1,0 +1,433 @@
+<script>
+dcModule('AbsenView', function () {
+  // ============ ABSENSI KARYAWAN (tahap 1) ============
+  // Admin & kurir: presensi masuk / istirahat / keluar dengan selfie + lokasi.
+  // Owner: saklar, outlet (multi), jadwal kerja per karyawan, rekap harian + foto.
+  var DC = window.DC = window.DC || {};
+  var css = document.createElement('style');
+  css.textContent = ''
+    + '.ab-card{border:1px solid var(--line,#e3e0ea);border-radius:16px;padding:12px 14px;margin:10px 0;background:#fff;text-align:left}'
+    + '.ab-sw{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line,#e3e0ea);border-radius:14px;background:#fff;margin:8px 0}'
+    + '.ab-sw .tx{flex:1;min-width:0}.ab-sw b{display:block;color:#3b2f63}.ab-sw small{color:#6b6880;line-height:1.4;display:block}'
+    + '.ab-tg{position:relative;width:52px;height:30px;border-radius:30px;background:#c9c5d3;border:0;padding:0;margin:0;cursor:pointer;flex:none;transition:background .2s}'
+    + '.ab-tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}'
+    + '.ab-tg.on{background:#1f9d62}.ab-tg.on::after{left:25px}'
+    + '.ab-day{font-weight:800;color:#3b2f63;font-size:16px}.ab-mut{color:#6b6880;font-size:13px;line-height:1.45}'
+    + '.ab-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}'
+    + '.ab-st{border-radius:14px;padding:10px 12px;background:#f6f4fb;color:#6b6880;font-size:13px}.ab-st b{display:block;font-size:18px;color:#3b2f63;margin-top:2px}'
+    + '.ab-st.done{background:#e6f6ee;color:#17683f}.ab-st.done b{color:#17683f}.ab-st.late{background:#fdecea;color:#a52a24}.ab-st.late b{color:#a52a24}'
+    + '.ab-big{width:100%;margin:8px 0 0;padding:16px;font-size:17px;font-weight:800;border-radius:16px}'
+    + '.ab-big.out{background:#3b2f63;color:#fff}.ab-big.brk{background:#fff4dc;color:#8a5a00;border:1px solid #f3c77a}'
+    + '.ab-ok{background:#e6f6ee;color:#17683f;border-radius:14px;padding:12px 14px;font-weight:700;margin-top:8px}'
+    + '.ab-warn{background:#fff4dc;color:#8a5a00;border-radius:14px;padding:10px 14px;font-size:14px;margin:8px 0}'
+    + '.ab-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0edf6;font-size:14px}.ab-row:last-child{border-bottom:0}'
+    + '.ab-row .d{width:86px;flex:none;color:#3b2f63;font-weight:700}.ab-row .t{flex:1;min-width:0;color:#4a4560}'
+    + '.ab-tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:#ece9f5;color:#3b2f63;margin-left:4px;vertical-align:middle}'
+    + '.ab-tag.red{background:#fde2e0;color:#a52a24}.ab-tag.grn{background:#DDF3E6;color:#17683f}.ab-tag.yel{background:#fff1cc;color:#8a5a00}.ab-tag.gry{background:#eee;color:#666}'
+    + '.ab-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 6px}'
+    + '.ab-tabs button{margin:0;padding:9px 2px;font-size:13px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}'
+    + '.ab-tabs button .ti{font-size:18px}.ab-tabs button.act{background:#3b2f63;color:#fff;border-color:#3b2f63}'
+    + '.ab-lbl{display:block;font-size:12px;color:#6b6880;margin:8px 0 2px}.ab-help{display:block;font-size:12px;color:#7d7899;margin:3px 0;line-height:1.45}'
+    + '.ab-2{display:flex;gap:8px}.ab-2>*{flex:1;min-width:0}'
+    + '.ab-dw{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}.ab-dw button{width:auto;margin:0;padding:7px 10px;font-size:13px;border-radius:10px;background:#f6f4fb;color:#3b2f63;border:1px solid #e3e0ea}'
+    + '.ab-dw button.on{background:#fde2e0;color:#a52a24;border-color:#f3b4ae;font-weight:800}'
+    + '.ab-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ab-btns button{width:auto;margin:0;padding:8px 14px}'
+    + '.ab-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}.ab-sum div{background:#f6f4fb;border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:#6b6880}.ab-sum b{display:block;font-size:20px;color:#3b2f63}'
+    + '.ab-head{display:flex;align-items:center;gap:10px}.ab-av{width:38px;height:38px;border-radius:50%;background:#ece9f5;color:#3b2f63;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}'
+    + '.ab-head .n{flex:1;min-width:0}.ab-head .n b{display:block}.ab-head .n small{color:#6b6880}'
+    + '.ab-date{display:flex;gap:6px;align-items:center}.ab-date input{flex:1;margin:0}.ab-date button{width:auto;margin:0;padding:9px 14px}'
+    + '#abCam{position:fixed;inset:0;background:rgba(20,16,36,.92);z-index:400;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px}#abCam.on{display:flex}'
+    + '#abCam .box{position:relative;width:min(92vw,420px);aspect-ratio:3/4;border-radius:20px;overflow:hidden;background:#000}'
+    + '#abCam video,#abCam img{width:100%;height:100%;object-fit:cover;display:block}#abCam video{transform:scaleX(-1)}'
+    + '#abCam .ttl{color:#fff;font-weight:800;font-size:18px}#abCam .loc{color:#fff;font-size:14px;text-align:center;max-width:420px;line-height:1.45}'
+    + '#abCam .acts{display:flex;gap:8px;width:min(92vw,420px)}#abCam .acts button{flex:1;margin:0;padding:14px;font-size:16px;border-radius:14px}'
+    + '#abCam .err{color:#ffb4ab;font-size:14px;text-align:center;max-width:420px}'
+    + '#abPh{position:fixed;inset:0;background:rgba(20,16,36,.9);z-index:400;display:none;align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:10px}#abPh.on{display:flex}'
+    + '#abPh img{max-width:min(92vw,480px);max-height:78vh;border-radius:16px}#abPh button{width:auto;padding:10px 24px}'
+    + '.ab-kur{border-radius:14px;padding:12px 14px;margin:8px 0;display:flex;align-items:center;gap:10px;background:#f6f4fb}.ab-kur.todo{background:#fdecea}'
+    + '.ab-kur .tx{flex:1;min-width:0;font-size:14px;color:#3b2f63}.ab-kur .tx b{display:block}.ab-kur button{width:auto;margin:0;padding:10px 14px;flex:none}'
+    + '@media (min-width:900px){#abList,#abSched,#abOut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}#abList>.ab-full,#abSched>.ab-full,#abOut>.ab-full{grid-column:1/-1}}';
+  document.head.appendChild(css);
+
+  // ---------- halaman ----------
+  var wrap = document.querySelector('.wrap');
+  var ve = mk('div'); ve.id = 'v-abs'; ve.className = 'card hidden';
+  ve.innerHTML = '<h2>Absen</h2><div id="abE"></div><div id="abEMsg" class="msg"></div><button id="btnAbBack" class="ghost" type="button" style="margin-top:12px">Kembali</button>';
+  var vo = mk('div'); vo.id = 'v-abso'; vo.className = 'card hidden';
+  vo.innerHTML = '<h2>Absensi Karyawan</h2><div id="abMain"></div><div id="abTabs" class="ab-tabs"></div><div id="abO"></div><div id="abOMsg" class="msg"></div>'
+    + '<button id="btnAbOBack" class="ghost" type="button" style="margin-top:12px">Kembali</button>';
+  wrap.appendChild(ve); wrap.appendChild(vo);
+  VIEWS.push('v-abs'); VIEWS.push('v-abso');
+  TITLES['v-abs'] = 'Absen'; TITLES['v-abso'] = 'Absensi Karyawan'; BACK_BTN['v-abs'] = 'btnAbBack'; BACK_BTN['v-abso'] = 'btnAbOBack';
+  if (window.WIDE_VIEWS && WIDE_VIEWS.indexOf('v-abso') < 0) WIDE_VIEWS.push('v-abso');
+  var cam = mk('div'); cam.id = 'abCam'; document.body.appendChild(cam);
+  var ph = mk('div'); ph.id = 'abPh'; document.body.appendChild(ph);
+  ph.onclick = function (e) { if (e.target === ph || e.target.tagName === 'BUTTON') ph.classList.remove('on'); };
+
+  // ---------- bantuan umum ----------
+  var TZ = 'Asia/Makassar';
+  var HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  function role() { return state.user && state.user.role; }
+  function jam(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('id-ID', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }); }
+  function tgl(ymd, long) { var d = new Date(ymd + 'T12:00:00+08:00'); return d.toLocaleDateString('id-ID', { timeZone: TZ, weekday: long ? 'long' : 'short', day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined }); }
+  function nowTxt() { return new Date().toLocaleString('id-ID', { timeZone: TZ, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); }
+  function dist(a1, o1, a2, o2) { var R = 6371000, r = Math.PI / 180, x = Math.sin((a2 - a1) * r / 2), y = Math.sin((o2 - o1) * r / 2); return 2 * R * Math.asin(Math.sqrt(x * x + Math.cos(a1 * r) * Math.cos(a2 * r) * y * y)); }
+  function mTxt(m) { return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m'; }
+  function nearest(pos, outlets) {
+    var best = null;
+    (outlets || []).forEach(function (o) { if (!o.is_active || o.lat == null || o.lng == null) return; var d = dist(pos.lat, pos.lng, o.lat, o.lng); if (!best || d < best.d) best = { o: o, d: d }; });
+    return best;
+  }
+  function schedTxt(s) {
+    if (!s || !s.work_start) return 'Jadwal belum diatur Owner';
+    var t = 'Jadwal ' + s.work_start + (s.work_end ? '–' + s.work_end : '');
+    var off = String(s.off_days || '').split(',').filter(Boolean).map(function (x) { return HARI[+x]; });
+    return t + ' · ' + (off.length ? 'libur ' + off.join(', ') : 'tanpa hari libur');
+  }
+  function toggle(on, fn) { var b = mk('button', 'ab-tg' + (on ? ' on' : '')); b.type = 'button'; b.onclick = fn; return b; }
+  function swRow(title, sub, on, fn) { var r = mk('div', 'ab-sw'), t = mk('div', 'tx'); t.appendChild(mk('b', '', title)); if (sub) t.appendChild(mk('small', '', sub)); r.appendChild(t); r.appendChild(toggle(on, fn)); return r; }
+
+  function getPos(ms) {
+    return new Promise(function (res) {
+      if (!navigator.geolocation) { res({ err: 'HP/browser tidak mendukung lokasi.' }); return; }
+      var done = false, t = setTimeout(function () { if (!done) { done = true; res({ err: 'Lokasi belum terbaca (waktu habis). Pastikan GPS menyala.' }); } }, ms || 15000);
+      navigator.geolocation.getCurrentPosition(function (p) { if (done) return; done = true; clearTimeout(t); res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); },
+        function (e) { if (done) return; done = true; clearTimeout(t); res({ err: e && e.code === 1 ? 'Izin lokasi ditolak. Izinkan akses lokasi untuk situs ini di pengaturan browser.' : 'Lokasi tidak terbaca. Nyalakan GPS lalu ulangi.' }); },
+        { enableHighAccuracy: true, timeout: ms || 15000, maximumAge: 0 });
+    });
+  }
+
+  // ---------- kamera selfie ----------
+  // Hasil: data URL JPEG kecil (±30–60 KB) berisi cap nama + waktu; null bila dibatalkan.
+  function selfie(title, locInfo) {
+    return new Promise(function (resolve) {
+      var stream = null, shot = null;
+      cam.textContent = '';
+      cam.appendChild(mk('div', 'ttl', title));
+      var box = mk('div', 'box'), video = mk('video'); video.setAttribute('playsinline', ''); video.muted = true; video.autoplay = true; box.appendChild(video); cam.appendChild(box);
+      var loc = mk('div', 'loc', locInfo.text()); cam.appendChild(loc);
+      var err = mk('div', 'err', ''); cam.appendChild(err);
+      var acts = mk('div', 'acts'); cam.appendChild(acts);
+      var file = mk('input'); file.type = 'file'; file.accept = 'image/*'; file.setAttribute('capture', 'user'); file.style.display = 'none'; cam.appendChild(file);
+      var tick = setInterval(function () { loc.textContent = locInfo.text(); }, 500);
+      function stop() { clearInterval(tick); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      function close(v) { stop(); cam.classList.remove('on'); cam.textContent = ''; resolve(v); }
+      function draw(src, w0, h0, mirror) {
+        var W = 480, H = 640, c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
+        var s = Math.max(W / w0, H / h0), dw = w0 * s, dh = h0 * s;
+        g.save(); if (mirror) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh); g.restore();
+        g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, H - 74, W, 74);
+        g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText((state.user.full_name || '') + ' · ' + title, 14, H - 44);
+        g.font = '16px sans-serif'; g.fillText(nowTxt() + ' WITA', 14, H - 18);
+        return c.toDataURL('image/jpeg', 0.62);
+      }
+      function review() {
+        box.textContent = ''; var im = mk('img'); im.src = shot; box.appendChild(im);
+        acts.textContent = '';
+        var again = mk('button', 'ghost', '↺ Ulangi'); again.type = 'button'; again.onclick = function () { shot = null; start(); };
+        var send = mk('button', '', '✓ Kirim'); send.type = 'button'; send.onclick = function () { close(shot); };
+        acts.appendChild(again); acts.appendChild(send);
+      }
+      function fallback(msg) {
+        err.textContent = msg || ''; acts.textContent = '';
+        var open = mk('button', '', '📷 Buka kamera'); open.type = 'button'; open.onclick = function () { file.click(); };
+        var cancel = mk('button', 'ghost', 'Batal'); cancel.type = 'button'; cancel.onclick = function () { close(null); };
+        acts.appendChild(cancel); acts.appendChild(open);
+      }
+      file.onchange = function () {
+        var f = file.files && file.files[0]; if (!f) return;
+        var im = new Image(), u = URL.createObjectURL(f);
+        im.onload = function () { shot = draw(im, im.naturalWidth, im.naturalHeight, false); URL.revokeObjectURL(u); review(); };
+        im.src = u;
+      };
+      async function start() {
+        err.textContent = ''; box.textContent = ''; box.appendChild(video); acts.textContent = '';
+        var cancel = mk('button', 'ghost', 'Batal'); cancel.type = 'button'; cancel.onclick = function () { close(null); };
+        var take = mk('button', '', '📸 Ambil foto'); take.type = 'button'; take.disabled = true;
+        acts.appendChild(cancel); acts.appendChild(take);
+        try {
+          if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } }, audio: false });
+          video.srcObject = stream; await video.play().catch(function () {});
+          take.disabled = false;
+          take.onclick = function () { if (!video.videoWidth) return; shot = draw(video, video.videoWidth, video.videoHeight, true); review(); };
+        } catch (e) { fallback('Kamera tidak bisa dibuka langsung. Tekan "Buka kamera" untuk selfie lewat kamera HP.'); }
+      }
+      cam.classList.add('on');
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) start(); else fallback('');
+    });
+  }
+
+  // ================= KARYAWAN (admin & kurir) =================
+  DC.attInfo = { enabled: false, todo: false };
+  function setInfo(d) {
+    var c = d && d.current;
+    DC.attInfo = { enabled: !!(d && d.enabled), todo: !!(d && d.enabled && !c && !d.day_off), working: !!(c && !c.out_at), data: d };
+  }
+  DC.attRefresh = async function () {
+    if (!state.user || ['admin', 'kurir'].indexOf(role()) < 0) return DC.attInfo;
+    var r = await call('att.status', {}, { quiet: true }); if (r.ok) setInfo(r.data); return DC.attInfo;
+  };
+  var E = { data: null };
+  DC.openAbsen = async function () {
+    if (role() === 'owner') return openOwner();
+    $('abEMsg').textContent = ''; show('v-abs');
+    var r = await call('att.status', {}); if (!r.ok) { handleErr(r, 'abEMsg'); return; }
+    E.data = r.data; setInfo(r.data); paintE();
+  };
+  function paintE() {
+    var d = E.data, H = $('abE'); H.textContent = ''; if (!d) return;
+    var hd = mk('div', 'ab-card'); hd.appendChild(mk('div', 'ab-day', tgl(d.today, true))); hd.appendChild(mk('div', 'ab-mut', schedTxt(d.schedule))); H.appendChild(hd);
+    if (!d.enabled) { H.appendChild(mk('div', 'info', 'Sistem absensi sedang tidak aktif. Anda tidak perlu absen untuk saat ini.')); }
+    else {
+      var c = d.current, st = mk('div', 'ab-steps');
+      function step(lbl, iso, cls, extra) { var b = mk('div', 'ab-st' + (iso ? ' ' + (cls || 'done') : '')); b.appendChild(document.createTextNode(lbl)); b.appendChild(mk('b', '', iso ? jam(iso) : '—')); if (extra) b.appendChild(mk('div', '', extra)); st.appendChild(b); }
+      step('Masuk', c && c.in_at, c && c.late_min ? 'late' : 'done', c && c.late_min ? 'Terlambat ' + c.late_min + ' menit' : (c && c.in_dist_m != null ? '±' + mTxt(c.in_dist_m) + ' dari outlet' : ''));
+      step('Keluar', c && c.out_at, 'done', '');
+      if (d.break_enabled || (c && c.break_out_at)) { step('Mulai istirahat', c && c.break_out_at); step('Selesai istirahat', c && c.break_in_at); }
+      var card = mk('div', 'ab-card'); card.appendChild(st);
+      if (d.day_off && !c) card.appendChild(mk('div', 'ab-warn', '🏖️ Hari ini jadwal libur Anda. Presensi tetap bisa dilakukan bila Anda masuk kerja.'));
+      if (!c) card.appendChild(bigBtn('📸 Presensi Masuk', '', function (b) { clock('in', b); }));
+      else if (!c.out_at) {
+        if (c.break_out_at && !c.break_in_at) card.appendChild(bigBtn('▶️ Selesai Istirahat (Break In)', 'brk', function (b) { simple('break_in', b, 'Selesai istirahat dan kembali bekerja?'); }));
+        else {
+          if (d.break_enabled && !c.break_out_at) card.appendChild(bigBtn('☕ Mulai Istirahat (Break Out)', 'brk', function (b) { simple('break_out', b, 'Mulai istirahat sekarang?'); }));
+          card.appendChild(bigBtn('🏁 Presensi Keluar', 'out', function (b) { clock('out', b); }));
+        }
+        if (role() === 'kurir') card.appendChild(mk('div', 'ab-mut', 'Selama sudah presensi masuk (dan tidak sedang istirahat), Anda bisa mengambil tugas antar-jemput.'));
+      } else card.appendChild(mk('div', 'ab-ok', '✅ Presensi hari ini selesai. Terima kasih!'));
+      var rules = [];
+      if (d.require_location) rules.push('Presensi masuk & keluar harus di lokasi laundry (maks. 100 m dari outlet).');
+      rules.push('Wajib selfie saat presensi masuk & keluar. Waktu dicatat dari server.');
+      if (d.schedule && d.schedule.work_start) rules.push('Toleransi terlambat ' + d.late_tol_min + ' menit dari jam masuk.');
+      var ul = mk('div', 'ab-mut'); ul.style.marginTop = '10px'; ul.textContent = rules.join(' '); card.appendChild(ul);
+      H.appendChild(card);
+    }
+    var hist = (d.recent || []).filter(function (x) { return !(d.current && x.att_id === d.current.att_id); });
+    if (hist.length) {
+      H.appendChild(mk('div', 'dsp-sec', 'Riwayat 14 hari'));
+      var hc = mk('div', 'ab-card');
+      hist.forEach(function (x) {
+        var r = mk('div', 'ab-row'); r.appendChild(mk('div', 'd', tgl(x.work_date)));
+        var t = mk('div', 't', jam(x.in_at) + ' – ' + (x.out_at ? jam(x.out_at) : '?'));
+        if (x.late_min) t.appendChild(mk('span', 'ab-tag red', 'telat ' + x.late_min + 'm'));
+        if (!x.out_at) t.appendChild(mk('span', 'ab-tag yel', 'tidak presensi keluar'));
+        r.appendChild(t); hc.appendChild(r);
+      });
+      H.appendChild(hc);
+    }
+  }
+  function bigBtn(label, cls, fn) { var b = mk('button', 'ab-big' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = function () { fn(b); }; return b; }
+  async function simple(kind, btn, q) {
+    if (!confirm(q)) return;
+    $('abEMsg').textContent = ''; busy(btn, true);
+    var r = await call('att.clock', { kind: kind }); busy(btn, false);
+    if (!r.ok) { handleErr(r, 'abEMsg'); return; }
+    E.data = r.data; setInfo(r.data); paintE();
+  }
+  async function clock(kind, btn) {
+    var d = E.data; $('abEMsg').textContent = '';
+    var title = kind === 'in' ? 'Presensi Masuk' : 'Presensi Keluar';
+    var P = { pos: null, err: null, waiting: true };
+    var pp = getPos(20000).then(function (x) { P.waiting = false; if (x.err) P.err = x.err; else P.pos = x; return x; });
+    var info = { text: function () {
+      if (P.waiting) return '📍 Membaca lokasi…';
+      if (!P.pos) return (d.require_location ? '⚠️ ' : '📍 ') + P.err + (d.require_location ? '' : ' (lokasi tidak wajib)');
+      var n = nearest(P.pos, d.outlets);
+      if (!n) return '📍 Lokasi terbaca (±' + Math.round(P.pos.acc) + ' m akurasi)';
+      var ok = n.d <= (n.o.radius_m || 100);
+      return (ok ? '✅ ' : (d.require_location ? '⚠️ ' : '📍 ')) + '±' + mTxt(n.d) + ' dari ' + n.o.name + (ok ? '' : ' (batas ' + (n.o.radius_m || 100) + ' m)') + ' · akurasi GPS ±' + Math.round(P.pos.acc) + ' m';
+    } };
+    var photo = await selfie(title, info);
+    if (!photo) return;
+    busy(btn, true, 'Mengirim…');
+    if (P.waiting) await pp;
+    if (d.require_location && !P.pos) { busy(btn, false, '📸 ' + title); $('abEMsg').textContent = P.err || 'Lokasi tidak terbaca.'; return; }
+    var pl = { kind: kind, photo: photo };
+    if (P.pos) { pl.lat = P.pos.lat; pl.lng = P.pos.lng; pl.acc = Math.round(P.pos.acc); }
+    var r = await call('att.clock', pl); busy(btn, false, (kind === 'in' ? '📸 ' : '🏁 ') + title);
+    if (!r.ok) { handleErr(r, 'abEMsg'); return; }
+    E.data = r.data; setInfo(r.data); paintE();
+    $('abEMsg').textContent = title + ' tercatat pukul ' + jam(kind === 'in' ? r.data.current.in_at : r.data.current.out_at) + '.';
+  }
+  $('btnAbBack').onclick = function () { if (role() === 'kurir' && DC.openKurir) DC.openKurir(); else if (window.DC_MAIN) window.DC_MAIN(); else goHome(); };
+
+  // kartu pengingat absen di halaman tugas kurir
+  var kb = mk('div'); kb.id = 'abKur';
+  var kMain = $('kMain'); if (kMain && kMain.parentNode) kMain.parentNode.insertBefore(kb, $('kOff') || kMain);
+  function paintKur() {
+    kb.textContent = ''; var i = DC.attInfo; if (!i.enabled) return;
+    var c = i.data && i.data.current, box = mk('div', 'ab-kur' + (i.todo ? ' todo' : '')), t = mk('div', 'tx');
+    if (!c) { t.appendChild(mk('b', '', i.data && i.data.day_off ? '🏖️ Hari ini jadwal libur' : '🕘 Belum presensi masuk')); t.appendChild(document.createTextNode('Presensi masuk dulu supaya bisa mengambil tugas.')); }
+    else if (c.out_at) { t.appendChild(mk('b', '', '✅ Sudah presensi keluar')); t.appendChild(document.createTextNode('Masuk ' + jam(c.in_at) + ' · keluar ' + jam(c.out_at))); }
+    else if (c.break_out_at && !c.break_in_at) { t.appendChild(mk('b', '', '☕ Sedang istirahat')); t.appendChild(document.createTextNode('Tekan Selesai Istirahat sebelum mengambil tugas.')); }
+    else { t.appendChild(mk('b', '', '🟢 Sedang bekerja')); t.appendChild(document.createTextNode('Masuk ' + jam(c.in_at) + (c.late_min ? ' · telat ' + c.late_min + ' menit' : ''))); }
+    box.appendChild(t); var b = mk('button', i.todo ? '' : 'ghost', 'Absen'); b.type = 'button'; b.onclick = function () { DC.openAbsen(); }; box.appendChild(b);
+    kb.appendChild(box);
+  }
+  if (DC.openKurir) {
+    var _ok = DC.openKurir;
+    DC.openKurir = async function () { var p = _ok.apply(this, arguments); DC.attRefresh().then(paintKur); return p; };
+  }
+
+  // ================= OWNER =================
+  var O = { tab: 'today', date: null, data: null, newOutlet: false };
+  async function openOwner() { $('abOMsg').textContent = ''; show('v-abso'); await oLoad(); }
+  async function oLoad() {
+    var r = await call('att.board', { date: O.date || '' }); if (!r.ok) { handleErr(r, 'abOMsg'); return; }
+    O.data = r.data; O.date = r.data.date; oPaint();
+  }
+  async function oSend(action, payload, btn, msg) {
+    $('abOMsg').textContent = ''; if (btn) busy(btn, true);
+    var r = await call(action, payload); if (btn) busy(btn, false);
+    if (!r.ok) { handleErr(r, 'abOMsg'); return false; }
+    O.data = r.data; O.date = r.data.date; oPaint(); if (msg) $('abOMsg').textContent = msg; return true;
+  }
+  function oPaint() {
+    var d = O.data; if (!d) return;
+    var M = $('abMain'); M.textContent = '';
+    M.appendChild(swRow('Sistem absensi ' + (d.enabled ? 'AKTIF' : 'OFF'), d.enabled ? 'Admin & kurir wajib presensi. Kurir harus presensi masuk sebelum bisa ambil tugas.' : 'Admin & kurir tidak perlu absen. Atur jadwal & outlet dulu, lalu nyalakan.', d.enabled,
+      function () { if (!confirm(d.enabled ? 'Matikan sistem absensi?' : 'Nyalakan sistem absensi sekarang? Kurir harus presensi masuk sebelum bisa ambil tugas.')) return; oSend('att.cfgSave', { enabled: !d.enabled }, null, d.enabled ? 'Absensi dimatikan.' : 'Absensi dinyalakan.'); }));
+    var T = $('abTabs'); T.textContent = '';
+    [['today', '📋', 'Rekap'], ['sched', '🗓️', 'Jadwal'], ['outlet', '🏪', 'Outlet'], ['cfg', '⚙️', 'Atur']].forEach(function (x) {
+      var b = mk('button', O.tab === x[0] ? 'act' : 'ghost'); b.type = 'button'; b.appendChild(mk('span', 'ti', x[1])); b.appendChild(mk('span', '', x[2]));
+      b.onclick = function () { O.tab = x[0]; $('abOMsg').textContent = ''; oPaint(); }; T.appendChild(b);
+    });
+    var H = $('abO'); H.textContent = '';
+    ({ today: pToday, sched: pSched, outlet: pOutlet, cfg: pCfg })[O.tab](H, d);
+  }
+  function pToday(H, d) {
+    var dr = mk('div', 'ab-date'), prev = mk('button', 'ghost', '‹'), inp = mk('input'), next = mk('button', 'ghost', '›');
+    inp.type = 'date'; inp.value = d.date; inp.max = d.today;
+    function go(n) { var t = new Date(d.date + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); var s = t.toISOString().slice(0, 10); if (s > d.today) return; O.date = s; oLoad(); }
+    prev.onclick = function () { go(-1); }; next.onclick = function () { go(1); }; inp.onchange = function () { if (inp.value) { O.date = inp.value; oLoad(); } };
+    dr.appendChild(prev); dr.appendChild(inp); dr.appendChild(next); H.appendChild(dr);
+    H.appendChild(mk('div', 'ab-mut', tgl(d.date, true) + (d.date === d.today ? ' (hari ini)' : '')));
+    var n = { in: 0, no: 0, off: 0, late: 0 };
+    d.staff.forEach(function (s) { if (s.rec) { n.in++; if (s.rec.late_min) n.late++; } else if (s.day_off) n.off++; else n.no++; });
+    var sm = mk('div', 'ab-sum');
+    [['Hadir', n.in], [d.date === d.today ? 'Belum' : 'Tidak hadir', n.no], ['Libur', n.off], ['Telat', n.late]].forEach(function (x) { var c = mk('div'); c.appendChild(mk('b', '', String(x[1]))); c.appendChild(document.createTextNode(x[0])); sm.appendChild(c); });
+    H.appendChild(sm);
+    var L = mk('div'); L.id = 'abList'; H.appendChild(L);
+    if (!d.staff.length) { L.appendChild(mk('div', 'muted ab-full', 'Belum ada akun admin atau kurir yang aktif.')); return; }
+    d.staff.forEach(function (s) {
+      var c = mk('div', 'ab-card'), hd = mk('div', 'ab-head'), av = mk('div', 'ab-av', String(s.full_name || '?').trim().charAt(0).toUpperCase()), nm = mk('div', 'n');
+      nm.appendChild(mk('b', '', s.full_name || s.username)); nm.appendChild(mk('small', '', (s.role === 'admin' ? 'Admin' : 'Kurir') + ' · ' + schedTxt(s.schedule)));
+      hd.appendChild(av); hd.appendChild(nm); c.appendChild(hd);
+      var x = s.rec, ln = mk('div', 'ab-mut'); ln.style.marginTop = '8px';
+      if (!x) {
+        if (s.day_off) ln.appendChild(mk('span', 'ab-tag gry', '🏖️ Libur'));
+        else ln.appendChild(mk('span', 'ab-tag ' + (d.date === d.today ? 'yel' : 'red'), d.date === d.today ? '⏳ Belum presensi masuk' : '❌ Tidak ada presensi'));
+        c.appendChild(ln);
+      } else {
+        var l1 = mk('div', 'ab-row'); l1.appendChild(mk('div', 'd', 'Masuk'));
+        var t1 = mk('div', 't', jam(x.in_at) + (x.in_dist_m != null ? ' · ±' + mTxt(x.in_dist_m) + (x.outlet_name ? ' dari ' + x.outlet_name : '') : ' · lokasi tidak tercatat'));
+        if (x.late_min) t1.appendChild(mk('span', 'ab-tag red', 'telat ' + x.late_min + ' mnt')); else t1.appendChild(mk('span', 'ab-tag grn', 'tepat waktu'));
+        l1.appendChild(t1); c.appendChild(l1);
+        if (x.break_out_at) { var l2 = mk('div', 'ab-row'); l2.appendChild(mk('div', 'd', 'Istirahat')); l2.appendChild(mk('div', 't', jam(x.break_out_at) + ' – ' + (x.break_in_at ? jam(x.break_in_at) : 'belum kembali'))); c.appendChild(l2); }
+        var l3 = mk('div', 'ab-row'); l3.appendChild(mk('div', 'd', 'Keluar'));
+        l3.appendChild(mk('div', 't', x.out_at ? jam(x.out_at) + (x.out_dist_m != null ? ' · ±' + mTxt(x.out_dist_m) : '') : (d.date === d.today ? 'masih bekerja' : 'tidak presensi keluar'))); c.appendChild(l3);
+        var bb = mk('div', 'ab-btns');
+        if (x.has_in_photo) bb.appendChild(photoBtn(x.att_id, 'in', s.full_name));
+        if (x.has_out_photo) bb.appendChild(photoBtn(x.att_id, 'out', s.full_name));
+        if (!x.has_in_photo && !x.has_out_photo) bb.appendChild(mk('span', 'ab-mut', 'Foto sudah terhapus (disimpan 4 minggu).'));
+        c.appendChild(bb);
+      }
+      L.appendChild(c);
+    });
+  }
+  function photoBtn(id, kind, name) {
+    var b = mk('button', 'ghost', kind === 'in' ? '📷 Foto masuk' : '📷 Foto keluar'); b.type = 'button';
+    b.onclick = async function () {
+      busy(b, true); var r = await call('att.photo', { att_id: id, kind: kind }); busy(b, false, kind === 'in' ? '📷 Foto masuk' : '📷 Foto keluar');
+      if (!r.ok) { handleErr(r, 'abOMsg'); return; }
+      ph.textContent = ''; var im = mk('img'); im.src = 'data:image/jpeg;base64,' + r.data.photo; im.alt = 'Selfie ' + name;
+      ph.appendChild(im); var cl = mk('button', '', 'Tutup'); cl.type = 'button'; ph.appendChild(cl); ph.classList.add('on');
+    };
+    return b;
+  }
+  function pSched(H, d) {
+    H.appendChild(mk('div', 'ab-mut', 'Isi jam masuk, jam pulang, dan hari libur tiap karyawan. Jam masuk dipakai untuk menghitung terlambat (toleransi ' + d.late_tol_min + ' menit). Hari libur dikosongkan = tidak ada libur.'));
+    var L = mk('div'); L.id = 'abSched'; H.appendChild(L);
+    d.staff.forEach(function (s) {
+      var c = mk('div', 'ab-card'), hd = mk('div', 'ab-head'); hd.appendChild(mk('div', 'ab-av', String(s.full_name || '?').trim().charAt(0).toUpperCase()));
+      var nm = mk('div', 'n'); nm.appendChild(mk('b', '', s.full_name || s.username)); nm.appendChild(mk('small', '', s.role === 'admin' ? 'Admin' : 'Kurir')); hd.appendChild(nm); c.appendChild(hd);
+      var two = mk('div', 'ab-2'), a = mk('div'), b = mk('div');
+      a.appendChild(mk('span', 'ab-lbl', 'Jam masuk')); var ws = mk('input'); ws.type = 'time'; ws.value = s.schedule.work_start || ''; a.appendChild(ws);
+      b.appendChild(mk('span', 'ab-lbl', 'Jam pulang')); var we = mk('input'); we.type = 'time'; we.value = s.schedule.work_end || ''; b.appendChild(we);
+      two.appendChild(a); two.appendChild(b); c.appendChild(two);
+      c.appendChild(mk('span', 'ab-lbl', 'Hari libur (ketuk untuk memilih)'));
+      var off = String(s.schedule.off_days || '').split(',').filter(Boolean), dw = mk('div', 'ab-dw');
+      [1, 2, 3, 4, 5, 6, 0].forEach(function (i) {
+        var bt = mk('button', off.indexOf(String(i)) >= 0 ? 'on' : '', HARI[i]); bt.type = 'button';
+        bt.onclick = function () { var k = off.indexOf(String(i)); if (k >= 0) off.splice(k, 1); else off.push(String(i)); bt.classList.toggle('on'); };
+        dw.appendChild(bt);
+      });
+      c.appendChild(dw);
+      var sv = mk('button', '', 'Simpan jadwal'); sv.type = 'button'; sv.style.marginTop = '10px';
+      sv.onclick = function () { oSend('att.schedSave', { user_id: s.user_id, work_start: ws.value, work_end: we.value, off_days: off.sort().join(','), date: O.date }, sv, 'Jadwal ' + (s.full_name || '') + ' tersimpan.'); };
+      c.appendChild(sv); L.appendChild(c);
+    });
+    if (!d.staff.length) L.appendChild(mk('div', 'muted ab-full', 'Belum ada akun admin atau kurir yang aktif.'));
+  }
+  function parsePt(v) {
+    var m = String(v || '').match(/(-?\d{1,3}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)/);
+    if (!m) return null; var a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[2].replace(',', '.'));
+    return isNaN(a) || isNaN(b) ? null : { lat: a, lng: b };
+  }
+  function outletForm(o, host) {
+    var c = mk('div', 'ab-card'), isNew = !o; o = o || { name: '', address: '', lat: null, lng: null, radius_m: 100, is_active: true };
+    var hd = mk('div', 'ab-head'); hd.appendChild(mk('div', 'ab-av', '🏪')); var nm = mk('div', 'n');
+    nm.appendChild(mk('b', '', isNew ? 'Outlet baru' : o.name)); nm.appendChild(mk('small', '', isNew ? 'Isi data lalu simpan' : (o.is_main ? 'Outlet utama' : 'Outlet tambahan') + (o.is_active ? '' : ' · NONAKTIF')));
+    hd.appendChild(nm); c.appendChild(hd);
+    c.appendChild(mk('span', 'ab-lbl', 'Nama outlet')); var n = mk('input'); n.value = o.name; n.maxLength = 80; c.appendChild(n);
+    c.appendChild(mk('span', 'ab-lbl', 'Alamat (opsional)')); var ad = mk('input'); ad.value = o.address || ''; ad.maxLength = 160; c.appendChild(ad);
+    c.appendChild(mk('span', 'ab-lbl', 'Titik lokasi (lintang, bujur)')); var pt = mk('input'); pt.placeholder = '-8.78952, 115.19627'; pt.inputMode = 'decimal';
+    pt.value = o.lat != null ? o.lat + ', ' + o.lng : ''; c.appendChild(pt);
+    c.appendChild(mk('span', 'ab-help', 'Cara mudah: berdiri di outlet lalu tekan "📍 Pakai lokasi saya". Atau buka Google Maps, tekan lama titik outlet, salin angka seperti -8.78952, 115.19627, lalu tempel di sini.'));
+    c.appendChild(mk('span', 'ab-lbl', 'Radius presensi (meter)')); var rd = mk('input'); rd.inputMode = 'numeric'; rd.value = String(o.radius_m || 100); c.appendChild(rd);
+    var act = null;
+    if (!isNew && !o.is_main) { var ar = mk('label', 'ab-mut'); ar.style.display = 'flex'; ar.style.gap = '8px'; ar.style.marginTop = '8px'; act = mk('input'); act.type = 'checkbox'; act.checked = o.is_active; act.style.width = 'auto'; ar.appendChild(act); ar.appendChild(document.createTextNode('Outlet aktif (bisa dipakai presensi)')); c.appendChild(ar); }
+    if (o.is_main) c.appendChild(mk('span', 'ab-help', 'Titik outlet utama juga dipakai untuk menghitung jarak & bonus kurir di Dispatch.'));
+    var bb = mk('div', 'ab-btns');
+    var me = mk('button', 'ghost', '📍 Pakai lokasi saya'); me.type = 'button';
+    me.onclick = async function () { busy(me, true, 'Membaca lokasi…'); var p = await getPos(20000); busy(me, false, '📍 Pakai lokasi saya'); if (p.err) { $('abOMsg').textContent = p.err; return; } pt.value = p.lat.toFixed(6) + ', ' + p.lng.toFixed(6); $('abOMsg').textContent = 'Lokasi terbaca (akurasi ±' + Math.round(p.acc) + ' m). Tekan Simpan.'; };
+    var gm = mk('button', 'ghost', '🗺️ Cek di peta'); gm.type = 'button';
+    gm.onclick = function () { var p = parsePt(pt.value); if (!p) { $('abOMsg').textContent = 'Isi titik lokasi dulu.'; return; } window.open('https://www.google.com/maps?q=' + p.lat + ',' + p.lng, '_blank'); };
+    var sv = mk('button', '', isNew ? 'Simpan outlet baru' : 'Simpan'); sv.type = 'button';
+    sv.onclick = async function () {
+      var p = parsePt(pt.value); if (!p) { $('abOMsg').textContent = 'Titik lokasi belum benar. Contoh: -8.78952, 115.19627'; return; }
+      var ok = await oSend('att.outletSave', { outlet_id: isNew ? '' : o.outlet_id, name: n.value, address: ad.value, lat: String(p.lat), lng: String(p.lng), radius_m: rd.value, is_active: act ? act.checked : true }, sv, 'Outlet tersimpan.');
+      if (ok && isNew) { O.newOutlet = false; oPaint(); }
+    };
+    bb.appendChild(me); bb.appendChild(gm); bb.appendChild(sv);
+    if (isNew) { var cx = mk('button', 'ghost', 'Batal'); cx.type = 'button'; cx.onclick = function () { O.newOutlet = false; oPaint(); }; bb.appendChild(cx); }
+    c.appendChild(bb); host.appendChild(c);
+  }
+  function pOutlet(H, d) {
+    H.appendChild(mk('div', 'ab-mut', 'Lokasi laundry untuk presensi. Karyawan bisa presensi di outlet aktif mana pun selama berada di dalam radius.'));
+    var L = mk('div'); L.id = 'abOut'; H.appendChild(L);
+    d.outlets.forEach(function (o) { outletForm(o, L); });
+    if (O.newOutlet) outletForm(null, L);
+    else { var add = mk('button', 'ghost ab-full', '＋ Tambah outlet'); add.type = 'button'; add.onclick = function () { O.newOutlet = true; oPaint(); }; L.appendChild(add); }
+  }
+  function pCfg(H, d) {
+    H.appendChild(swRow('Wajib di lokasi laundry', d.require_location ? 'ON: presensi masuk & keluar hanya bisa dalam radius outlet.' : 'OFF: presensi bisa dari mana saja (lokasi tetap dicatat bila terbaca).', d.require_location,
+      function () { oSend('att.cfgSave', { require_location: !d.require_location }, null, 'Pengaturan lokasi tersimpan.'); }));
+    H.appendChild(swRow('Istirahat (Break Out / Break In)', d.break_enabled ? 'ON: karyawan menekan Mulai & Selesai Istirahat. Saat istirahat kurir tidak bisa ambil tugas.' : 'OFF: tombol istirahat disembunyikan.', d.break_enabled,
+      function () { oSend('att.cfgSave', { break_enabled: !d.break_enabled }, null, 'Pengaturan istirahat tersimpan.'); }));
+    var c = mk('div', 'ab-card'); c.appendChild(mk('b', '', 'Toleransi terlambat'));
+    c.appendChild(mk('span', 'ab-help', 'Presensi masuk lewat dari jam masuk + toleransi dicatat "telat" (jumlah menit dihitung dari jam masuk). Potongan gaji diatur di tahap berikutnya.'));
+    var row = mk('div', 'ab-date'), tol = mk('input'); tol.inputMode = 'numeric'; tol.value = String(d.late_tol_min); var sv = mk('button', '', 'Simpan'); sv.type = 'button';
+    sv.onclick = function () { oSend('att.cfgSave', { late_tol_min: String(tol.value).replace(/\D/g, '') }, sv, 'Toleransi tersimpan.'); };
+    row.appendChild(tol); row.appendChild(mk('span', 'ab-mut', 'menit')); row.appendChild(sv); c.appendChild(row); H.appendChild(c);
+    H.appendChild(mk('div', 'ab-mut', 'Foto selfie disimpan 4 minggu lalu terhapus otomatis; catatan jam masuk/keluar tetap tersimpan.'));
+  }
+  $('btnAbOBack').onclick = function () { goHome(); };
+
+  // tombol di menu utama (owner)
+  if (window.TILE) TILE['Absensi Karyawan'] = ['t-usr', '🕘', 'Presensi, jadwal & outlet'];
+  var bHome = mk('button', '', 'Absensi Karyawan'); bHome.classList.add('hidden'); $('v-home').insertBefore(bHome, $('btnUsers'));
+  bHome.onclick = function () { DC.openAbsen(); };
+  HOME_HOOKS.push(function () { bHome.classList.toggle('hidden', role() !== 'owner'); });
+});
+</script>

@@ -28,11 +28,14 @@ dcModule('NavView', function () {
   function items() {
     var r = role(), a = [];
     var oa = r === 'owner' || r === 'admin';
-    if (r === 'kurir') { a.push(['🛵', 'Tugas saya', function () { DC.openKurir(); }]); }
+    var ab = DC.openAbsen && (r === 'admin' || r === 'kurir') && info.att;
+    if (r === 'kurir') { a.push(['🛵', 'Tugas saya', function () { DC.openKurir(); }]); if (ab) a.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attTodo ? '!' : 0]); }
     else {
       if (DC.canSee && DC.canSee()) a.push(['🧺', 'Pesanan', function () { DC.openOrders(); }]);
       if (DC.openCust) a.push(['👥', 'Pelanggan', function () { DC.openCust(); }]);
       if (DC.openDispatch && oa) a.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts]);
+      if (ab) a.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attTodo ? '!' : 0]);
+      if (DC.openAbsen && r === 'owner') a.push(['🕘', 'Absensi Karyawan', function () { DC.openAbsen(); }]);
       if (oa) a.push(['🛡️', r === 'owner' ? 'Kelola Pengguna' : 'Kelola Kurir', function () { $('btnUsers').click(); }]);
       if (r === 'owner') {
         a.push(['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }]);
@@ -64,6 +67,9 @@ dcModule('NavView', function () {
     }
     draw(); ov.classList.add('on'); nav.classList.add('on');
     if (!info.srv) call('app.version', {}, { quiet: true }).then(function (r) { if (r && r.ok && r.data) { info.srv = r.data.build; if (nav.classList.contains('on')) draw(); } });
+    if ((role() === 'admin' || role() === 'kurir') && DC.attRefresh) {
+      DC.attRefresh().then(function (i) { info.att = i.enabled; info.attTodo = i.todo; if (nav.classList.contains('on')) draw(); });
+    }
     if (role() === 'owner' || role() === 'admin') {
       var r = await call('dispatch.status', {}, { quiet: true });
       if (r.ok) { info.enabled = r.data.enabled; info.alerts = r.data.alerts; if (nav.classList.contains('on')) draw(); paintHam(); }
