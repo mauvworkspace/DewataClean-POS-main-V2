@@ -101,6 +101,7 @@ dcModule('NavView', function () {
       if (oa) a.push(['🛡️', r === 'owner' ? 'Kelola Pengguna' : 'Kelola Kurir', function () { $('btnUsers').click(); }]);
       if (r === 'owner') {
         a.push(['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }]);
+        if (DC.openDev) a.push(['🧰', 'Developer Options', function () { DC.openDev(); }]);
         a.push(['📜', 'Log Aktivitas', async function () { await DC.openOrders(); var b = $('btnOdLog'); if (b) b.click(); }]);
       }
     }

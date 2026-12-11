@@ -1,0 +1,129 @@
+<style id="dcDevCss">
+#dcDevOv{position:fixed;inset:0;background:#F6F4FB;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcDevOv.on{display:block}
+#dcDev{max-width:760px;margin:0 auto;padding:14px 14px 80px}
+#dcDev .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#F6F4FB;padding:8px 0;z-index:2}
+#dcDev .hd h2{margin:0;font-size:18px;flex:1;min-width:0}
+#dcDev .hd button{width:auto!important;flex:0 0 auto;margin:0;border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px rgba(30,22,60,.15)}
+#dcDev .note{background:#FFF4D6;border:1.5px solid #F0D58A;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;margin:6px 0 10px;color:#5a4710}
+#dcDev input.q{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #ddd8ec;border-radius:12px;font-size:15px;margin-bottom:6px}
+#dcDev h3{margin:18px 0 6px;font-size:15px;color:#4b3b8f}
+#dcDev .it{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:12px;margin-top:8px}
+#dcDev .it .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#dcDev .it .t b{font-size:15px}
+#dcDev .it code{font-size:11px;color:#7a7596;background:#F3F0FA;border-radius:6px;padding:1px 6px}
+#dcDev .chip{font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px}
+#dcDev .chip.low{background:#DDF3E6;color:#17683f}
+#dcDev .chip.mid{background:#FFF0CC;color:#8a5a00}
+#dcDev .chip.high{background:#FDE2E0;color:#a52a24}
+#dcDev .it p{margin:6px 0 0;font-size:13px;color:#5b5675;line-height:1.45}
+#dcDev .it p.w{color:#a5541f}
+#dcDev .ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+#dcDev .ctl input,#dcDev .ctl select{padding:10px;border:1.5px solid #ddd8ec;border-radius:10px;font-size:15px;min-width:110px;max-width:100%}
+#dcDev .tg{width:auto!important;margin:0;box-shadow:none!important;border:0;border-radius:20px;padding:9px 18px;font-weight:800;font-size:14px;background:#e4e0ef;color:#5b5675}
+#dcDev .tg.on{background:#2E9E62;color:#fff}
+#dcDev .sv{width:auto!important;margin:0;box-shadow:none!important;border:0;border-radius:10px;padding:10px 16px;font-weight:800;background:#6B4FD8;color:#fff;display:none}
+#dcDev .sv.arm{background:#C0392B}
+#dcDev .it.dirty .sv{display:inline-block}
+#dcDev .df{font-size:12px;color:#7a7596}
+#dcDev .df a{color:#6B4FD8;text-decoration:underline;cursor:pointer;margin-left:6px}
+#dcDev .ms{font-size:13px;min-height:18px;margin-top:6px}
+#dcDev .ms.er{color:#a52a24}
+#dcDev .ms.ok{color:#17683f}
+#dcDev .box{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:12px;margin-top:8px;font-size:13px;line-height:1.6}
+#dcDev .box button{width:auto!important;box-shadow:none!important;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#EFEBFA;margin:4px 6px 0 0}
+#dcDev .rc div{padding:3px 0;border-bottom:1px dashed #e6e1f3;color:#4a4566}
+</style>
+<script>
+dcModule('DevView', function () {
+  var ov = mk('div'); ov.id = 'dcDevOv'; var root = mk('div'); root.id = 'dcDev'; ov.appendChild(root); document.body.appendChild(ov);
+  var D = null, q = '', arm = null;
+  function close() { ov.classList.remove('on'); }
+  async function load() {
+    var r = await call('dev.list', {});
+    if (!r.ok) { if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return; } root.innerHTML = ''; root.appendChild(mk('p', '', (r.error && r.error.message) || 'Gagal memuat.')); return; }
+    D = r.data; paint();
+  }
+  function fmtDef(it) { return it.type === 'bool' ? (it.def === '1' ? 'ON' : 'OFF') : (it.def === '' ? '(kosong)' : it.def); }
+  function card(it) {
+    var c = mk('div', 'it'), t = mk('div', 't'); t.appendChild(mk('b', '', it.label)); t.appendChild(mk('span', 'chip ' + it.risk, it.risk === 'high' ? 'RISIKO TINGGI' : it.risk === 'mid' ? 'hati-hati' : 'aman'));
+    t.appendChild(mk('code', '', it.key)); c.appendChild(t); c.appendChild(mk('p', '', it.desc));
+    if (it.warn) c.appendChild(mk('p', 'w', '⚠️ ' + it.warn));
+    var ctl = mk('div', 'ctl'), cur = it.val, inp;
+    function setDirty() { var d = String(getVal()) !== String(it.val); c.classList.toggle('dirty', d); sv.classList.remove('arm'); sv.textContent = 'Simpan'; arm = null; ms.textContent = ''; }
+    function getVal() { return it.type === 'bool' ? cur : inp.value.trim(); }
+    if (it.type === 'bool') {
+      inp = mk('button', 'tg' + (cur === '1' ? ' on' : ''), cur === '1' ? 'ON' : 'OFF'); inp.type = 'button';
+      inp.onclick = function () { cur = cur === '1' ? '0' : '1'; inp.className = 'tg' + (cur === '1' ? ' on' : ''); inp.textContent = cur === '1' ? 'ON' : 'OFF'; setDirty(); };
+    } else if (it.type === 'enum') {
+      inp = mk('select'); it.opts.forEach(function (o) { var op = mk('option', '', o); op.value = o; if (o === it.val) op.selected = true; inp.appendChild(op); }); inp.onchange = setDirty;
+    } else {
+      inp = mk('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = it.min; inp.max = it.max; inp.value = it.val; inp.placeholder = it.blank ? 'kosong' : ''; inp.oninput = setDirty;
+    }
+    ctl.appendChild(inp);
+    var sv = mk('button', 'sv', 'Simpan'); sv.type = 'button'; ctl.appendChild(sv);
+    var df = mk('span', 'df', 'Bawaan: ' + fmtDef(it) + (it.type === 'int' ? ' · rentang ' + it.min + '–' + it.max : '')); var rs = mk('a', '', 'kembalikan bawaan');
+    rs.onclick = function () {
+      if (it.type === 'bool') { cur = it.def; inp.className = 'tg' + (cur === '1' ? ' on' : ''); inp.textContent = cur === '1' ? 'ON' : 'OFF'; } else inp.value = it.def; setDirty();
+    };
+    df.appendChild(rs); ctl.appendChild(df); c.appendChild(ctl);
+    var ms = mk('div', 'ms'); c.appendChild(ms);
+    sv.onclick = async function () {
+      if (it.risk === 'high' && arm !== it.key) { arm = it.key; sv.classList.add('arm'); sv.textContent = 'Yakin? Ketuk lagi'; setTimeout(function () { if (arm === it.key) { arm = null; sv.classList.remove('arm'); sv.textContent = 'Simpan'; } }, 5000); return; }
+      busy(sv, true); var r = await call('dev.save', { key: it.key, value: String(getVal()) }); busy(sv, false);
+      if (!r.ok) { ms.className = 'ms er'; ms.textContent = r.error.message; return; }
+      D = r.data; it.val = String(getVal()); c.classList.remove('dirty'); ms.className = 'ms ok'; ms.textContent = '✓ Tersimpan (tercatat di Log Aktivitas)'; arm = null; paintRecent();
+    };
+    return c;
+  }
+  var recentBox = null;
+  function paintRecent() {
+    if (!recentBox || !D) return; recentBox.innerHTML = '';
+    var rc = mk('div', 'rc'); (D.recent || []).forEach(function (r) { rc.appendChild(mk('div', '', r.at + ' · ' + r.action + (r.user ? ' · ' + r.user : ''))); });
+    if (!(D.recent || []).length) rc.appendChild(mk('div', '', 'Belum ada perubahan.'));
+    recentBox.appendChild(rc);
+  }
+  function paint() {
+    var keep = ov.scrollTop; root.innerHTML = '';
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '🧰 Developer Options')); var cb = mk('button', '', 'Tutup'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
+    root.appendChild(mk('div', 'note', 'Khusus Owner. Mengubah nilai di sini langsung berlaku di seluruh aplikasi. Semua perubahan tercatat di Log Aktivitas. Bila ragu, jangan ubah — tiap setting punya tombol "kembalikan bawaan".'));
+    var s = mk('input', 'q'); s.placeholder = '🔎 Cari setting (mis. telat, wajah, kurir)…'; s.value = q; root.appendChild(s);
+    var list = mk('div'); root.appendChild(list);
+    function fill() {
+      list.innerHTML = ''; var last = '', n = 0, ql = q.toLowerCase();
+      D.items.forEach(function (it) {
+        if (ql && (it.label + ' ' + it.key + ' ' + it.desc + ' ' + it.grp).toLowerCase().indexOf(ql) < 0) return;
+        if (it.grp !== last) { list.appendChild(mk('h3', '', it.grp)); last = it.grp; } list.appendChild(card(it)); n++;
+      });
+      if (!n) list.appendChild(mk('p', 'df', 'Tidak ada setting yang cocok.'));
+    }
+    s.oninput = function () { q = s.value; fill(); }; fill();
+    root.appendChild(mk('h3', '', 'Info sistem'));
+    var i = D.info, b = mk('div', 'box');
+    b.appendChild(mk('div', '', 'Versi aplikasi: ' + (window.DC_BUILD_ID || '-')));
+    b.appendChild(mk('div', '', 'Akun aktif: ' + i.users + ' · Catatan audit: ' + i.audit_total));
+    b.appendChild(mk('div', '', 'Awalan nomor nota: ' + i.order_prefix + ' (hanya baca — jangan diubah sembarangan)'));
+    b.appendChild(mk('div', '', 'Absensi dihitung mulai: ' + (i.att_started || '-') + ' · Bot Telegram: ' + (i.tg_bot ? '@' + i.tg_bot : '-')));
+    b.appendChild(mk('div', '', 'Waktu server: ' + i.server_time));
+    root.appendChild(b);
+    root.appendChild(mk('h3', '', 'Alat'));
+    var tb = mk('div', 'box');
+    var b1 = mk('button', '', '🔄 Muat ulang bersih (hapus cache aplikasi)'); b1.type = 'button';
+    b1.onclick = async function () {
+      try { var rg = await navigator.serviceWorker.getRegistrations(); for (var k = 0; k < rg.length; k++) await rg[k].unregister(); } catch (e) {}
+      try { var ks = await caches.keys(); for (var j = 0; j < ks.length; j++) await caches.delete(ks[j]); } catch (e) {}
+      location.href = location.pathname + '?r=' + Date.now();
+    };
+    var b2 = mk('button', '', '📋 Salin info debug'); b2.type = 'button';
+    b2.onclick = function () {
+      var txt = 'Dewata Clean ' + (window.DC_BUILD_ID || '-') + '\n' + navigator.userAgent + '\n' + (D.items.map(function (x) { return x.key + '=' + x.val; }).join('\n'));
+      try { navigator.clipboard.writeText(txt); b2.textContent = '✓ Tersalin'; } catch (e) { b2.textContent = 'Gagal menyalin'; }
+    };
+    tb.appendChild(b1); tb.appendChild(b2); root.appendChild(tb);
+    root.appendChild(mk('h3', '', 'Perubahan terakhir'));
+    recentBox = mk('div', 'box'); root.appendChild(recentBox); paintRecent();
+    ov.scrollTop = keep;
+  }
+  DC.openDev = function () { root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); load(); };
+});
+</script>
