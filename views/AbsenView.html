@@ -110,6 +110,39 @@ dcModule('AbsenView', function () {
       im.src = u;
     });
   }
+  // ---------- pengenalan wajah (gratis, di HP; pustaka dimuat hanya bila mode wajah aktif) ----------
+  var FACE = { loading: null, base: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/' };
+  function loadFace() {
+    if (FACE.loading) return FACE.loading;
+    FACE.loading = new Promise(function (res) {
+      function models() {
+        var b = FACE.base + 'model/';
+        Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(b), faceapi.nets.faceLandmark68Net.loadFromUri(b), faceapi.nets.faceRecognitionNet.loadFromUri(b)]).then(function () { res(true); }, function () { FACE.loading = null; res(false); });
+      }
+      if (window.faceapi) { models(); return; }
+      var sc = document.createElement('script'); sc.src = FACE.base + 'dist/face-api.js'; sc.onload = models; sc.onerror = function () { FACE.loading = null; res(false); }; document.head.appendChild(sc);
+    });
+    return FACE.loading;
+  }
+  function faceDesc(dataUrl) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        faceapi.detectSingleFace(im, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 })).withFaceLandmarks().withFaceDescriptor().then(function (r) { res(r ? Array.prototype.slice.call(r.descriptor) : null); }, function () { res(undefined); });
+      };
+      im.onerror = function () { res(undefined); };
+      im.src = dataUrl;
+    });
+  }
+  function faceDist(a, b) { var t = 0; for (var i = 0; i < 128; i++) { var x = a[i] - b[i]; t += x * x; } return Math.sqrt(t); }
+  // hasil: {state: ok|mismatch|noface|noref|skip, dist}
+  async function faceCheck(photo, G) {
+    if (!G || G.mode === 'off') return null;
+    if (!G.ref) return { state: 'noref' };
+    var ok = await loadFace(); if (!ok) return { state: 'skip' };
+    var ds = await faceDesc(photo); if (ds === undefined) return { state: 'skip' }; if (ds === null) return { state: 'noface' };
+    var d = faceDist(ds, G.ref); return { state: d <= (G.thr || 50) / 100 ? 'ok' : 'mismatch', dist: Math.round(d * 1000) / 1000 };
+  }
   function showPhoto(b64, alt) { ph.textContent = ''; var im = mk('img'); im.src = 'data:image/jpeg;base64,' + b64; im.alt = alt || ''; ph.appendChild(im); var cl = mk('button', '', 'Tutup'); cl.type = 'button'; ph.appendChild(cl); ph.classList.add('on'); }
   function planTxt(p) {
     if (!p) return 'Jadwal belum diatur Owner';
@@ -300,10 +333,23 @@ dcModule('AbsenView', function () {
     } };
     var photo = await selfie(title, info);
     if (!photo) return;
+    busy(btn, true, 'Memeriksa…');
+    var fr = null;
+    try {
+      var gr = await call('att.faceGet', {}, { quiet: true });
+      if (gr.ok && gr.data.mode !== 'off') {
+        busy(btn, true, 'Memeriksa wajah…'); fr = await faceCheck(photo, gr.data);
+        if (gr.data.mode === 'block' && fr && (fr.state === 'mismatch' || fr.state === 'noface')) {
+          busy(btn, false, (kind === 'in' ? '📸 ' : '🏁 ') + title);
+          $('abEMsg').textContent = fr.state === 'noface' ? '🙂 Wajah tidak terdeteksi di selfie. Foto ulang menghadap kamera dengan cahaya terang.' : '🙂 Wajah tidak cocok dengan foto acuan. Foto ulang, atau hubungi Owner.'; return;
+        }
+      }
+    } catch (e) { fr = null; }
     busy(btn, true, 'Mengirim…');
     if (P.waiting) await pp;
     if (d.require_location && !P.pos) { busy(btn, false, '📸 ' + title); $('abEMsg').textContent = P.err || 'Lokasi tidak terbaca.'; return; }
     var pl = { kind: kind, photo: photo };
+    if (fr) pl.face = fr;
     if (P.pos) { pl.lat = P.pos.lat; pl.lng = P.pos.lng; pl.acc = Math.round(P.pos.acc); }
     var r = await call('att.clock', pl); busy(btn, false, (kind === 'in' ? '📸 ' : '🏁 ') + title);
     if (!r.ok) { handleErr(r, 'abEMsg'); return; }
@@ -564,6 +610,8 @@ dcModule('AbsenView', function () {
         if (x.early_min) t3.appendChild(mk('span', 'ab-tag yel', 'pulang cepat ' + x.early_min + ' mnt'));
         l3.appendChild(t3); c.appendChild(l3);
         var bb = mk('div', 'ab-btns');
+        var FT = { ok: ['🙂 wajah cocok', 'grn'], mismatch: ['⚠️ wajah TIDAK cocok', 'red'], noface: ['⚠️ wajah tidak terdeteksi', 'red'], noref: ['wajah: belum ada foto acuan', 'yel'], skip: ['wajah: tidak diperiksa', 'yel'] };
+        [['masuk', x.face_in], ['keluar', x.face_out]].forEach(function (z) { if (z[1] && FT[z[1]]) bb.appendChild(mk('span', 'ab-tag ' + FT[z[1]][1], z[0] + ': ' + FT[z[1]][0])); });
         if (x.has_in_photo) bb.appendChild(photoBtn(x.att_id, 'in', s.full_name));
         if (x.has_out_photo) bb.appendChild(photoBtn(x.att_id, 'out', s.full_name));
         if (!x.has_in_photo && !x.has_out_photo) bb.appendChild(mk('span', 'ab-mut', 'Foto sudah terhapus (disimpan 4 minggu).'));
@@ -731,9 +779,9 @@ dcModule('AbsenView', function () {
     row2.appendChild(otm); row2.appendChild(mk('span', 'ab-mut', 'menit')); row2.appendChild(sv2); c2.appendChild(row2); H.appendChild(c2);
     // ---- potongan gaji + bayaran lembur (masuk ke Dispatch Kurir → Gaji) ----
     var pc = mk('div', 'ab-card'); pc.appendChild(mk('b', '', '💸 Potongan gaji'));
-    pc.appendChild(mk('span', 'ab-help', 'Isi nominal rupiah (angka saja). 0 = tidak dipotong. Cuti dan sakit yang disetujui tidak dipotong. Telat dihitung hanya bila lewat toleransi. Hasilnya otomatis masuk rekap gaji.'));
+    pc.appendChild(mk('span', 'ab-help', 'Isi nominal rupiah (angka saja). 0 = tidak dipotong. Cuti yang disetujui tidak dipotong. Sakit dipotong sesuai nominal Sakit (isi lebih kecil dari Bolos; 0 = tidak dipotong). Telat dihitung hanya bila lewat toleransi. Hasilnya otomatis masuk rekap gaji.'));
     var pin = {};
-    [['ded_bolos', 'Bolos (per hari)'], ['ded_izin', 'Izin (per hari)'], ['ded_late', 'Telat (per kejadian)'], ['ded_late_min', 'Telat (tambahan per menit)']].forEach(function (x) {
+    [['ded_bolos', 'Bolos (per hari)'], ['ded_izin', 'Izin (per hari)'], ['ded_sakit', 'Sakit (per hari, biasanya lebih kecil)'], ['ded_late', 'Telat (per kejadian)'], ['ded_late_min', 'Telat (tambahan per menit)']].forEach(function (x) {
       var rw = mk('div', 'ab-date'), lb = mk('span', 'ab-mut', x[1]); lb.style.flex = '0 0 46%'; rw.appendChild(lb); var i = mk('input'); i.inputMode = 'numeric'; i.value = String(d[x[0]] || 0); pin[x[0]] = i; rw.appendChild(i); pc.appendChild(rw);
     });
     var psv = mk('button', '', 'Simpan potongan'); psv.type = 'button';
@@ -744,6 +792,7 @@ dcModule('AbsenView', function () {
     var lr = mk('div', 'ab-date'), li = mk('input'); li.inputMode = 'numeric'; li.value = String(d.ot_rate_hour || 0); var lsv = mk('button', '', 'Simpan'); lsv.type = 'button';
     lsv.onclick = function () { oSend('att.payCfgSave', { ot_rate_hour: String(li.value).replace(/\D/g, '') || '0' }, lsv, 'Tarif lembur tersimpan.'); };
     lr.appendChild(mk('span', 'ab-mut', 'Rp per jam')); lr.appendChild(li); lr.appendChild(lsv); lc.appendChild(lr); H.appendChild(lc);
+    var fc = mk('div', 'ab-card'); fc.id = 'abFace'; H.appendChild(fc); faceCard(fc);
     // ---- notifikasi (hanya Owner) ----
     var nt = mk('div', 'ab-card'); nt.appendChild(mk('b', '', '🔔 Notifikasi Telegram & lonceng'));
     nt.appendChild(mk('span', 'ab-help', 'Hanya Owner yang bisa mengubah. Saklar Telegram berlaku untuk semua pesan Telegram (absensi dan dispatch). Hubungkan Telegram masing-masing lewat menu ☰ → Notifikasi Telegram.'));
@@ -756,6 +805,41 @@ dcModule('AbsenView', function () {
     H.appendChild(swRow('Lonceng di aplikasi untuk Owner', d.app_owner ? 'ON: Owner melihat semua kabar di tombol lonceng.' : 'OFF: lonceng Owner tidak menerima kabar baru (tidak terganggu).', d.app_owner,
       function () { oSend('att.payCfgSave', { app_owner: !d.app_owner }, null, 'Pengaturan lonceng tersimpan.'); }));
     H.appendChild(mk('div', 'ab-mut', 'Foto selfie disimpan 4 minggu lalu terhapus otomatis; catatan jam masuk/keluar tetap tersimpan.'));
+  }
+  async function faceCard(fc) {
+    fc.textContent = ''; fc.appendChild(mk('b', '', '🙂 Pengenalan wajah')); fc.appendChild(mk('span', 'ab-help', 'Memuat…'));
+    var r = await call('att.faceList', {}, { quiet: true }); if (!r.ok) { fc.lastChild.textContent = r.error.message; return; }
+    var F = r.data; fc.textContent = ''; fc.appendChild(mk('b', '', '🙂 Pengenalan wajah'));
+    fc.appendChild(mk('span', 'ab-help', 'Gratis, dihitung di HP karyawan (tanpa deteksi wajah hidup, jadi foto selfie orang lain bisa mengelabui; cocok sebagai pengaman tambahan, bukan satu-satunya). Mulai dari "Peringatan" dulu untuk menguji. Pustaka ±8 MB diunduh sekali per HP saat presensi pertama.'));
+    var modes = [['off', 'OFF'], ['warn', 'Peringatan'], ['block', 'Blokir']], mr = mk('div', 'ab-date');
+    modes.forEach(function (m) { var b = mk('button', F.mode === m[0] ? '' : 'ghost', m[1]); b.type = 'button'; b.onclick = async function () { busy(b, true); var q = await call('att.faceCfg', { mode: m[0] }); busy(b, false); if (!q.ok) { $('abOMsg').textContent = q.error.message; return; } $('abOMsg').textContent = 'Mode wajah: ' + m[1]; faceCard(fc); }; mr.appendChild(b); });
+    fc.appendChild(mr);
+    fc.appendChild(mk('span', 'ab-help', ({ off: 'OFF: wajah tidak diperiksa.', warn: 'Peringatan: presensi tetap diterima, hasil ditandai di Rekap dan Owner/Admin dapat 🔔.', block: 'Blokir: presensi DITOLAK bila wajah tidak cocok atau tidak terdeteksi (jika pustaka gagal dimuat, presensi tetap diterima).' })[F.mode]));
+    var tr = mk('div', 'ab-date'), ti = mk('input'); ti.inputMode = 'numeric'; ti.value = String(F.thr); var ts = mk('button', '', 'Simpan'); ts.type = 'button';
+    ts.onclick = async function () { busy(ts, true); var q = await call('att.faceCfg', { thr: String(ti.value).replace(/\D/g, '') }); busy(ts, false); $('abOMsg').textContent = q.ok ? 'Batas kecocokan tersimpan.' : q.error.message; if (q.ok) faceCard(fc); };
+    tr.appendChild(mk('span', 'ab-mut', 'Batas (30–80)')); tr.appendChild(ti); tr.appendChild(ts); fc.appendChild(tr);
+    fc.appendChild(mk('span', 'ab-help', 'Makin kecil makin ketat (50 = standar). Kalau karyawan asli sering ditolak, naikkan ke 55–60.'));
+    F.staff.forEach(function (st) {
+      var rw = mk('div', 'ab-sw'), tx = mk('div', 'tx'); tx.appendChild(mk('b', '', st.name + ' · ' + (st.role === 'admin' ? 'Admin' : 'Kurir')));
+      tx.appendChild(mk('small', '', st.has ? '✅ Foto acuan ada' : 'Belum ada foto acuan'));
+      if (st.has && st.photo) { var im = mk('img'); im.src = 'data:image/jpeg;base64,' + st.photo; im.style.cssText = 'width:54px;height:54px;border-radius:12px;object-fit:cover;margin-top:6px;display:block'; tx.appendChild(im); }
+      rw.appendChild(tx);
+      var bx = mk('div'); bx.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+      var fi = mk('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.setAttribute('capture', 'user'); fi.style.display = 'none';
+      var pick = mk('button', '', st.has ? '📷 Ganti' : '📷 Foto'); pick.type = 'button'; pick.style.cssText = 'width:auto;margin:0;padding:9px 12px'; pick.onclick = function () { fi.click(); };
+      fi.onchange = async function () {
+        var f0 = fi.files && fi.files[0]; if (!f0) return; busy(pick, true, 'Memproses…'); $('abOMsg').textContent = 'Memuat pustaka wajah (pertama kali ±8 MB)…';
+        var ok = await loadFace(); if (!ok) { busy(pick, false, '📷 Foto'); $('abOMsg').textContent = 'Pustaka wajah gagal dimuat. Cek internet lalu coba lagi.'; return; }
+        var big = await fileToJpeg(f0, 640, 0.85), ds = big ? await faceDesc(big) : undefined;
+        if (!ds) { busy(pick, false, '📷 Foto'); $('abOMsg').textContent = 'Wajah tidak terbaca di foto itu. Pakai foto menghadap depan, cahaya terang, hanya satu orang.'; return; }
+        var th = await fileToJpeg(f0, 240, 0.7);
+        var q = await call('att.faceSave', { user_id: st.user_id, photo: th, descriptor: ds }); busy(pick, false);
+        $('abOMsg').textContent = q.ok ? 'Foto acuan ' + st.name + ' tersimpan.' : q.error.message; faceCard(fc);
+      };
+      bx.appendChild(pick); bx.appendChild(fi);
+      if (st.has) { var dl = mk('button', 'ghost', 'Hapus'); dl.type = 'button'; dl.style.cssText = 'width:auto;margin:0;padding:9px 12px'; dl.onclick = async function () { if (!confirm('Hapus foto acuan ' + st.name + '?')) return; var q = await call('att.faceDelete', { user_id: st.user_id }); $('abOMsg').textContent = q.ok ? 'Foto acuan dihapus.' : q.error.message; faceCard(fc); }; bx.appendChild(dl); }
+      rw.appendChild(bx); fc.appendChild(rw);
+    });
   }
   // dipakai lonceng notifikasi: buka halaman absen langsung di tab tertentu
   DC.absenGo = function (t) {
