@@ -30,6 +30,11 @@ dcModule('AbsenView', function () {
     + '.ab-lbl{display:block;font-size:12px;color:#6b6880;margin:8px 0 2px}.ab-help{display:block;font-size:12px;color:#7d7899;margin:3px 0;line-height:1.45}'
     + '.ab-2{display:flex;gap:8px}.ab-2>*{flex:1;min-width:0}'
     + '.ab-dw{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}.ab-dw button{width:auto;margin:0;padding:7px 10px;font-size:13px;border-radius:10px;background:#f6f4fb;color:#3b2f63;border:1px solid #e3e0ea}'
+    + '.ab-sel{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}.ab-sel button{width:auto;margin:0;padding:8px 14px;font-size:14px;border-radius:12px}.ab-sel button.act{background:#3b2f63;color:#fff;border-color:#3b2f63}'
+    + '.ab-wk{width:100%;border-collapse:collapse;margin-top:6px}.ab-wk td{padding:4px 3px;vertical-align:middle}.ab-wk td:first-child{width:44px;font-weight:800;color:#3b2f63;font-size:14px}.ab-wk select{margin:0;padding:8px 6px;font-size:14px;width:100%}'
+    + '.ab-wk select.off{background:#fdecea;color:#a52a24}'
+    + '.ab-sh{display:grid;grid-template-columns:1.4fr 1fr 1fr auto auto;gap:6px;align-items:center;margin:6px 0;padding:8px;border-radius:12px;background:#f8f6fc}.ab-sh input{margin:0;min-width:0;padding:8px}.ab-sh button{width:auto;margin:0;padding:8px 10px;font-size:13px}'
+    + '@media(max-width:520px){.ab-sh{grid-template-columns:1fr 1fr auto auto}.ab-sh input:first-child{grid-column:1/-1;font-weight:700}.ab-sh button{padding:8px}}'
     + '.ab-dw button.on{background:#fde2e0;color:#a52a24;border-color:#f3b4ae;font-weight:800}'
     + '.ab-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ab-btns button{width:auto;margin:0;padding:8px 14px}'
     + '.ab-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}.ab-sum div{background:#f6f4fb;border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:#6b6880}.ab-sum b{display:block;font-size:20px;color:#3b2f63}'
@@ -77,6 +82,12 @@ dcModule('AbsenView', function () {
     var best = null;
     (outlets || []).forEach(function (o) { if (!o.is_active || o.lat == null || o.lng == null) return; var d = dist(pos.lat, pos.lng, o.lat, o.lng); if (!best || d < best.d) best = { o: o, d: d }; });
     return best;
+  }
+  function planTxt(p) {
+    if (!p) return 'Jadwal belum diatur Owner';
+    if (p.kind === 'none') return p.label === 'Jadwal belum diatur' ? 'Jadwal belum diatur Owner' : p.label;
+    if (p.off) return '🏖️ Libur';
+    return (p.kind === 'free' ? '' : '🕘 ') + p.label;
   }
   function schedTxt(s) {
     if (!s || !s.work_start) return 'Jadwal belum diatur Owner';
@@ -176,13 +187,14 @@ dcModule('AbsenView', function () {
   };
   function paintE() {
     var d = E.data, H = $('abE'); H.textContent = ''; if (!d) return;
-    var hd = mk('div', 'ab-card'); hd.appendChild(mk('div', 'ab-day', tgl(d.today, true))); hd.appendChild(mk('div', 'ab-mut', schedTxt(d.schedule))); H.appendChild(hd);
+    var hd = mk('div', 'ab-card'); hd.appendChild(mk('div', 'ab-day', tgl(d.today, true))); hd.appendChild(mk('div', 'ab-mut', 'Jadwal hari ini: ' + planTxt(d.plan))); H.appendChild(hd);
     if (!d.enabled) { H.appendChild(mk('div', 'info', 'Sistem absensi sedang tidak aktif. Anda tidak perlu absen untuk saat ini.')); }
     else {
       var c = d.current, st = mk('div', 'ab-steps');
       function step(lbl, iso, cls, extra) { var b = mk('div', 'ab-st' + (iso ? ' ' + (cls || 'done') : '')); b.appendChild(document.createTextNode(lbl)); b.appendChild(mk('b', '', iso ? jam(iso) : '—')); if (extra) b.appendChild(mk('div', '', extra)); st.appendChild(b); }
       step('Masuk', c && c.in_at, c && c.late_min ? 'late' : 'done', c && c.late_min ? 'Terlambat ' + c.late_min + ' menit' : (c && c.in_dist_m != null ? '±' + mTxt(c.in_dist_m) + ' dari outlet' : ''));
-      step('Keluar', c && c.out_at, 'done', '');
+      step('Keluar', c && c.out_at, 'done', c && c.out_at ? (c.overtime_min ? 'Lembur ' + c.overtime_min + ' menit' : c.early_min ? 'Pulang ' + c.early_min + ' menit lebih awal' : '') : (c && c.plan_end ? 'Shift selesai ' + jam(c.plan_end) : ''));
+      if (c && c.plan_label) st.appendChild(Object.assign(mk('div', 'ab-mut', 'Shift: ' + c.plan_label), { style: 'grid-column:1/-1' }));
       if (d.break_enabled || (c && c.break_out_at)) { step('Mulai istirahat', c && c.break_out_at); step('Selesai istirahat', c && c.break_in_at); }
       var card = mk('div', 'ab-card'); card.appendChild(st);
       if (d.day_off && !c) card.appendChild(mk('div', 'ab-warn', '🏖️ Hari ini jadwal libur Anda. Presensi tetap bisa dilakukan bila Anda masuk kerja.'));
@@ -198,7 +210,7 @@ dcModule('AbsenView', function () {
       var rules = [];
       if (d.require_location) rules.push('Presensi masuk & keluar harus di lokasi laundry (maks. 100 m dari outlet).');
       rules.push('Wajib selfie saat presensi masuk & keluar. Waktu dicatat dari server.');
-      if (d.schedule && d.schedule.work_start) rules.push('Toleransi terlambat ' + d.late_tol_min + ' menit dari jam masuk.');
+      if (d.plan && d.plan.kind === 'shift') rules.push('Toleransi terlambat ' + d.late_tol_min + ' menit dari jam mulai shift.' + (d.ot_enabled ? ' Lembur tercatat bila presensi keluar lebih dari ' + d.ot_min + ' menit setelah shift selesai.' : ''));
       var ul = mk('div', 'ab-mut'); ul.style.marginTop = '10px'; ul.textContent = rules.join(' '); card.appendChild(ul);
       H.appendChild(card);
     }
@@ -210,6 +222,8 @@ dcModule('AbsenView', function () {
         var r = mk('div', 'ab-row'); r.appendChild(mk('div', 'd', tgl(x.work_date)));
         var t = mk('div', 't', jam(x.in_at) + ' – ' + (x.out_at ? jam(x.out_at) : '?'));
         if (x.late_min) t.appendChild(mk('span', 'ab-tag red', 'telat ' + x.late_min + 'm'));
+        if (x.overtime_min) t.appendChild(mk('span', 'ab-tag grn', 'lembur ' + x.overtime_min + 'm'));
+        if (x.early_min) t.appendChild(mk('span', 'ab-tag yel', 'pulang cepat ' + x.early_min + 'm'));
         if (!x.out_at) t.appendChild(mk('span', 'ab-tag yel', 'tidak presensi keluar'));
         r.appendChild(t); hc.appendChild(r);
       });
@@ -290,7 +304,7 @@ dcModule('AbsenView', function () {
     var T = $('abTabs'); T.textContent = '';
     [['today', '📋', 'Rekap'], ['sched', '🗓️', 'Jadwal'], ['outlet', '🏪', 'Outlet'], ['cfg', '⚙️', 'Atur']].forEach(function (x) {
       var b = mk('button', O.tab === x[0] ? 'act' : 'ghost'); b.type = 'button'; b.appendChild(mk('span', 'ti', x[1])); b.appendChild(mk('span', '', x[2]));
-      b.onclick = function () { O.tab = x[0]; $('abOMsg').textContent = ''; oPaint(); }; T.appendChild(b);
+      b.onclick = function () { O.tab = x[0]; $('abOMsg').textContent = ''; if (x[0] === 'today') oLoad(); else oPaint(); }; T.appendChild(b);
     });
     var H = $('abO'); H.textContent = '';
     ({ today: pToday, sched: pSched, outlet: pOutlet, cfg: pCfg })[O.tab](H, d);
@@ -302,16 +316,16 @@ dcModule('AbsenView', function () {
     prev.onclick = function () { go(-1); }; next.onclick = function () { go(1); }; inp.onchange = function () { if (inp.value) { O.date = inp.value; oLoad(); } };
     dr.appendChild(prev); dr.appendChild(inp); dr.appendChild(next); H.appendChild(dr);
     H.appendChild(mk('div', 'ab-mut', tgl(d.date, true) + (d.date === d.today ? ' (hari ini)' : '')));
-    var n = { in: 0, no: 0, off: 0, late: 0 };
-    d.staff.forEach(function (s) { if (s.rec) { n.in++; if (s.rec.late_min) n.late++; } else if (s.day_off) n.off++; else n.no++; });
-    var sm = mk('div', 'ab-sum');
-    [['Hadir', n.in], [d.date === d.today ? 'Belum' : 'Tidak hadir', n.no], ['Libur', n.off], ['Telat', n.late]].forEach(function (x) { var c = mk('div'); c.appendChild(mk('b', '', String(x[1]))); c.appendChild(document.createTextNode(x[0])); sm.appendChild(c); });
+    var n = { in: 0, no: 0, off: 0, late: 0, ot: 0 };
+    d.staff.forEach(function (s) { if (s.rec) { n.in++; if (s.rec.late_min) n.late++; if (s.rec.overtime_min) n.ot++; } else if (s.day_off) n.off++; else n.no++; });
+    var sm = mk('div', 'ab-sum'); sm.style.gridTemplateColumns = 'repeat(5,minmax(0,1fr))';
+    [['Hadir', n.in], [d.date === d.today ? 'Belum' : 'Tidak hadir', n.no], ['Libur', n.off], ['Telat', n.late], ['Lembur', n.ot]].forEach(function (x) { var c = mk('div'); c.appendChild(mk('b', '', String(x[1]))); c.appendChild(document.createTextNode(x[0])); sm.appendChild(c); });
     H.appendChild(sm);
     var L = mk('div'); L.id = 'abList'; H.appendChild(L);
     if (!d.staff.length) { L.appendChild(mk('div', 'muted ab-full', 'Belum ada akun admin atau kurir yang aktif.')); return; }
     d.staff.forEach(function (s) {
       var c = mk('div', 'ab-card'), hd = mk('div', 'ab-head'), av = mk('div', 'ab-av', String(s.full_name || '?').trim().charAt(0).toUpperCase()), nm = mk('div', 'n');
-      nm.appendChild(mk('b', '', s.full_name || s.username)); nm.appendChild(mk('small', '', (s.role === 'admin' ? 'Admin' : 'Kurir') + ' · ' + schedTxt(s.schedule)));
+      nm.appendChild(mk('b', '', s.full_name || s.username)); nm.appendChild(mk('small', '', (s.role === 'admin' ? 'Admin' : 'Kurir') + ' · ' + (s.rec && s.rec.plan_label ? '🕘 ' + s.rec.plan_label : planTxt(s.plan))));
       hd.appendChild(av); hd.appendChild(nm); c.appendChild(hd);
       var x = s.rec, ln = mk('div', 'ab-mut'); ln.style.marginTop = '8px';
       if (!x) {
@@ -325,7 +339,10 @@ dcModule('AbsenView', function () {
         l1.appendChild(t1); c.appendChild(l1);
         if (x.break_out_at) { var l2 = mk('div', 'ab-row'); l2.appendChild(mk('div', 'd', 'Istirahat')); l2.appendChild(mk('div', 't', jam(x.break_out_at) + ' – ' + (x.break_in_at ? jam(x.break_in_at) : 'belum kembali'))); c.appendChild(l2); }
         var l3 = mk('div', 'ab-row'); l3.appendChild(mk('div', 'd', 'Keluar'));
-        l3.appendChild(mk('div', 't', x.out_at ? jam(x.out_at) + (x.out_dist_m != null ? ' · ±' + mTxt(x.out_dist_m) : '') : (d.date === d.today ? 'masih bekerja' : 'tidak presensi keluar'))); c.appendChild(l3);
+        var t3 = mk('div', 't', x.out_at ? jam(x.out_at) + (x.out_dist_m != null ? ' · ±' + mTxt(x.out_dist_m) : '') : (d.date === d.today ? 'masih bekerja' + (x.plan_end ? ' (shift selesai ' + jam(x.plan_end) + ')' : '') : 'tidak presensi keluar'));
+        if (x.overtime_min) t3.appendChild(mk('span', 'ab-tag grn', 'lembur ' + x.overtime_min + ' mnt'));
+        if (x.early_min) t3.appendChild(mk('span', 'ab-tag yel', 'pulang cepat ' + x.early_min + ' mnt'));
+        l3.appendChild(t3); c.appendChild(l3);
         var bb = mk('div', 'ab-btns');
         if (x.has_in_photo) bb.appendChild(photoBtn(x.att_id, 'in', s.full_name));
         if (x.has_out_photo) bb.appendChild(photoBtn(x.att_id, 'out', s.full_name));
@@ -346,26 +363,74 @@ dcModule('AbsenView', function () {
     return b;
   }
   function pSched(H, d) {
-    H.appendChild(mk('div', 'ab-mut', 'Isi jam masuk, jam pulang, dan hari libur tiap karyawan. Jam masuk dipakai untuk menghitung terlambat (toleransi ' + d.late_tol_min + ' menit). Hari libur dikosongkan = tidak ada libur.'));
+    // ---- daftar shift ----
+    var sc = mk('div', 'ab-card'); sc.appendChild(mk('b', '', '🕘 Daftar shift'));
+    sc.appendChild(mk('span', 'ab-help', 'Laundry 24 jam: buat shift di sini (boleh lewat tengah malam, mis. Malam 23:00–07:00). Ubah nama/jam lalu tekan 💾 untuk menyimpan, 🗑️ untuk menghapus. Baris kosong paling bawah + tombol ＋ untuk menambah shift baru.'));
+    function shRow(x) {
+      var r = mk('div', 'ab-sh'), n = mk('input'), a = mk('input'), b = mk('input');
+      n.value = x ? x.name : ''; n.placeholder = 'Nama shift baru'; n.maxLength = 30; a.type = 'time'; a.value = x ? x.start_time : ''; b.type = 'time'; b.value = x ? x.end_time : '';
+      var sv = mk('button', x ? 'ghost' : '', x ? '💾' : '＋'); sv.type = 'button'; sv.title = x ? 'Simpan perubahan shift' : 'Tambah shift';
+      sv.onclick = function () { oSend('att.shiftSave', { shift_id: x ? x.shift_id : '', name: n.value, start_time: a.value, end_time: b.value, date: O.date }, sv, x ? 'Shift tersimpan.' : 'Shift ditambahkan.'); };
+      r.appendChild(n); r.appendChild(a); r.appendChild(b); r.appendChild(sv);
+      if (x) { var dl = mk('button', 'ghost', '🗑️'); dl.type = 'button'; dl.title = 'Hapus shift'; dl.onclick = function () { if (confirm('Hapus shift "' + x.name + '"?')) oSend('att.shiftDelete', { shift_id: x.shift_id, date: O.date }, dl, 'Shift dihapus.'); }; r.appendChild(dl); }
+      else r.appendChild(mk('span'));
+      return r;
+    }
+    (d.shifts || []).forEach(function (x) { sc.appendChild(shRow(x)); });
+    sc.appendChild(shRow(null));
+    H.appendChild(sc);
+    // ---- jadwal per karyawan ----
+    H.appendChild(mk('div', 'dsp-sec', 'Jadwal karyawan'));
+    H.appendChild(mk('div', 'ab-mut', 'Pilih "Bebas / 24 jam" untuk karyawan tanpa jam tetap (tidak dihitung telat), atau "Pakai shift" lalu isi shift tiap hari. Hari yang dipilih "Libur" = jadwal libur. Telat dihitung dari jam mulai shift (toleransi ' + d.late_tol_min + ' menit).'));
     var L = mk('div'); L.id = 'abSched'; H.appendChild(L);
+    var ORD = [1, 2, 3, 4, 5, 6, 0];
     d.staff.forEach(function (s) {
+      var sch = s.schedule || {}, st = { kind: sch.kind === 'shift' ? 'shift' : sch.kind === 'free' ? 'free' : '', mode: sch.shift_mode === 2 ? 2 : 1, week: JSON.parse(JSON.stringify(sch.week || {})) };
       var c = mk('div', 'ab-card'), hd = mk('div', 'ab-head'); hd.appendChild(mk('div', 'ab-av', String(s.full_name || '?').trim().charAt(0).toUpperCase()));
-      var nm = mk('div', 'n'); nm.appendChild(mk('b', '', s.full_name || s.username)); nm.appendChild(mk('small', '', s.role === 'admin' ? 'Admin' : 'Kurir')); hd.appendChild(nm); c.appendChild(hd);
-      var two = mk('div', 'ab-2'), a = mk('div'), b = mk('div');
-      a.appendChild(mk('span', 'ab-lbl', 'Jam masuk')); var ws = mk('input'); ws.type = 'time'; ws.value = s.schedule.work_start || ''; a.appendChild(ws);
-      b.appendChild(mk('span', 'ab-lbl', 'Jam pulang')); var we = mk('input'); we.type = 'time'; we.value = s.schedule.work_end || ''; b.appendChild(we);
-      two.appendChild(a); two.appendChild(b); c.appendChild(two);
-      c.appendChild(mk('span', 'ab-lbl', 'Hari libur (ketuk untuk memilih)'));
-      var off = String(s.schedule.off_days || '').split(',').filter(Boolean), dw = mk('div', 'ab-dw');
-      [1, 2, 3, 4, 5, 6, 0].forEach(function (i) {
-        var bt = mk('button', off.indexOf(String(i)) >= 0 ? 'on' : '', HARI[i]); bt.type = 'button';
-        bt.onclick = function () { var k = off.indexOf(String(i)); if (k >= 0) off.splice(k, 1); else off.push(String(i)); bt.classList.toggle('on'); };
-        dw.appendChild(bt);
-      });
-      c.appendChild(dw);
-      var sv = mk('button', '', 'Simpan jadwal'); sv.type = 'button'; sv.style.marginTop = '10px';
-      sv.onclick = function () { oSend('att.schedSave', { user_id: s.user_id, work_start: ws.value, work_end: we.value, off_days: off.sort().join(','), date: O.date }, sv, 'Jadwal ' + (s.full_name || '') + ' tersimpan.'); };
-      c.appendChild(sv); L.appendChild(c);
+      var nm = mk('div', 'n'); nm.appendChild(mk('b', '', s.full_name || s.username));
+      nm.appendChild(mk('small', '', (s.role === 'admin' ? 'Admin' : 'Kurir') + ' · ' + (sch.kind === 'shift' ? 'Pakai shift' : sch.kind === 'free' ? 'Bebas / 24 jam' : sch.kind === 'legacy' ? 'Jam lama ' + schedTxt(sch) : 'Belum diatur')));
+      hd.appendChild(nm); c.appendChild(hd);
+      var body = mk('div'); c.appendChild(body);
+      function opt(sel, v, t, on) { var o = mk('option', '', t); o.value = v; if (on) o.selected = true; sel.appendChild(o); }
+      function draw() {
+        body.textContent = '';
+        var k = mk('div', 'ab-sel');
+        [['free', 'Bebas / 24 jam'], ['shift', 'Pakai shift']].forEach(function (x) { var b = mk('button', st.kind === x[0] ? 'act' : 'ghost', x[1]); b.type = 'button'; b.onclick = function () { st.kind = x[0]; draw(); }; k.appendChild(b); });
+        body.appendChild(k);
+        if (st.kind === 'free') body.appendChild(mk('span', 'ab-help', 'Bisa presensi kapan saja, tidak dihitung telat/lembur, tidak ada hari libur.'));
+        if (st.kind === 'shift') {
+          if (!(d.shifts || []).length) { body.appendChild(mk('div', 'ab-warn', 'Buat shift dulu di "Daftar shift" di atas.')); }
+          body.appendChild(mk('span', 'ab-lbl', 'Jumlah shift per hari'));
+          var m = mk('div', 'ab-sel');
+          [[1, '1 shift'], [2, '2 shift (double)']].forEach(function (x) { var b = mk('button', st.mode === x[0] ? 'act' : 'ghost', x[1]); b.type = 'button'; b.onclick = function () { st.mode = x[0]; if (x[0] === 1) Object.keys(st.week).forEach(function (k2) { st.week[k2] = (st.week[k2] || []).slice(0, 1); }); draw(); }; m.appendChild(b); });
+          body.appendChild(m);
+          if (st.mode === 2) body.appendChild(mk('span', 'ab-help', 'Double shift: presensi masuk sekali di awal shift 1, keluar sekali di akhir shift 2. Kosongkan shift 2 untuk hari yang hanya 1 shift.'));
+          var t = mk('table', 'ab-wk'), tb = mk('tbody');
+          ORD.forEach(function (i) {
+            var tr = mk('tr'), cur = st.week[String(i)] || [];
+            tr.appendChild(mk('td', '', HARI[i]));
+            var s1 = mk('select'); opt(s1, '', '🏖️ Libur', !cur[0]); (d.shifts || []).forEach(function (x) { opt(s1, x.shift_id, x.name + ' ' + x.start_time + '–' + x.end_time, cur[0] === x.shift_id); });
+            s1.className = cur[0] ? '' : 'off';
+            var td1 = mk('td'); td1.appendChild(s1); tr.appendChild(td1);
+            var s2 = null;
+            if (st.mode === 2) { s2 = mk('select'); opt(s2, '', '— (1 shift saja)', !cur[1]); (d.shifts || []).forEach(function (x) { opt(s2, x.shift_id, '+ ' + x.name + ' ' + x.start_time + '–' + x.end_time, cur[1] === x.shift_id); }); s2.disabled = !cur[0]; var td2 = mk('td'); td2.appendChild(s2); tr.appendChild(td2); }
+            function upd() { var a = []; if (s1.value) { a.push(s1.value); if (s2 && s2.value) a.push(s2.value); } st.week[String(i)] = a; s1.className = s1.value ? '' : 'off'; if (s2) s2.disabled = !s1.value; }
+            s1.onchange = upd; if (s2) s2.onchange = upd;
+            tb.appendChild(tr);
+          });
+          t.appendChild(tb); body.appendChild(t);
+          var cp = mk('button', 'ghost', '⇩ Samakan semua hari dengan Senin'); cp.type = 'button'; cp.style.marginTop = '6px';
+          cp.onclick = function () { var a = st.week['1'] || []; ORD.forEach(function (i) { st.week[String(i)] = a.slice(); }); draw(); };
+          body.appendChild(cp);
+        }
+        var sv = mk('button', '', 'Simpan jadwal'); sv.type = 'button'; sv.style.marginTop = '10px';
+        sv.onclick = function () {
+          if (!st.kind) { $('abOMsg').textContent = 'Pilih Bebas / 24 jam atau Pakai shift dulu.'; return; }
+          oSend('att.schedSave', { user_id: s.user_id, kind: st.kind, shift_mode: String(st.mode), week: st.week, date: O.date }, sv, 'Jadwal ' + (s.full_name || '') + ' tersimpan.');
+        };
+        body.appendChild(sv);
+      }
+      draw(); L.appendChild(c);
     });
     if (!d.staff.length) L.appendChild(mk('div', 'muted ab-full', 'Belum ada akun admin atau kurir yang aktif.'));
   }
@@ -426,16 +491,28 @@ dcModule('AbsenView', function () {
     H.appendChild(swRow('Istirahat (Break Out / Break In)', d.break_enabled ? 'ON: karyawan menekan Mulai & Selesai Istirahat. Saat istirahat kurir tidak bisa ambil tugas.' : 'OFF: tombol istirahat disembunyikan.', d.break_enabled,
       function () { oSend('att.cfgSave', { break_enabled: !d.break_enabled }, null, 'Pengaturan istirahat tersimpan.'); }));
     var c = mk('div', 'ab-card'); c.appendChild(mk('b', '', 'Toleransi terlambat'));
-    c.appendChild(mk('span', 'ab-help', 'Presensi masuk lewat dari jam masuk + toleransi dicatat "telat" (jumlah menit dihitung dari jam masuk). Potongan gaji diatur di tahap berikutnya.'));
+    c.appendChild(mk('span', 'ab-help', 'Presensi masuk lewat dari jam mulai shift + toleransi dicatat "telat" (jumlah menit dihitung dari jam mulai shift). Potongan gaji diatur di tahap berikutnya.'));
     var row = mk('div', 'ab-date'), tol = mk('input'); tol.inputMode = 'numeric'; tol.value = String(d.late_tol_min); var sv = mk('button', '', 'Simpan'); sv.type = 'button';
     sv.onclick = function () { oSend('att.cfgSave', { late_tol_min: String(tol.value).replace(/\D/g, '') }, sv, 'Toleransi tersimpan.'); };
     row.appendChild(tol); row.appendChild(mk('span', 'ab-mut', 'menit')); row.appendChild(sv); c.appendChild(row); H.appendChild(c);
+    H.appendChild(swRow('Catat lembur', d.ot_enabled ? 'ON: presensi keluar lewat dari jam selesai shift dicatat sebagai lembur.' : 'OFF: lembur tidak dicatat.', d.ot_enabled,
+      function () { oSend('att.cfgSave', { ot_enabled: !d.ot_enabled }, null, 'Pengaturan lembur tersimpan.'); }));
+    var c2 = mk('div', 'ab-card'); c2.appendChild(mk('b', '', 'Batas mulai lembur'));
+    c2.appendChild(mk('span', 'ab-help', 'Lembur dihitung bila presensi keluar lebih dari sekian menit setelah shift selesai (jumlah menit dihitung dari jam selesai shift). Bayaran lembur diatur di tahap berikutnya.'));
+    var row2 = mk('div', 'ab-date'), otm = mk('input'); otm.inputMode = 'numeric'; otm.value = String(d.ot_min); var sv2 = mk('button', '', 'Simpan'); sv2.type = 'button';
+    sv2.onclick = function () { oSend('att.cfgSave', { ot_min: String(otm.value).replace(/\D/g, '') }, sv2, 'Batas lembur tersimpan.'); };
+    row2.appendChild(otm); row2.appendChild(mk('span', 'ab-mut', 'menit')); row2.appendChild(sv2); c2.appendChild(row2); H.appendChild(c2);
     H.appendChild(mk('div', 'ab-mut', 'Foto selfie disimpan 4 minggu lalu terhapus otomatis; catatan jam masuk/keluar tetap tersimpan.'));
   }
   $('btnAbOBack').onclick = function () { goHome(); };
+  // rekap ikut diperbarui saat ada perubahan data (sinyal 'dcrev'), hanya di tab Rekap
+  window.addEventListener('dcrev', async function () {
+    if ($('v-abso').classList.contains('hidden') || O.tab !== 'today') return;
+    var r = await call('att.board', { date: O.date || '' }, { quiet: true }); if (r.ok) { O.data = r.data; oPaint(); }
+  });
 
   // tombol di menu utama (owner)
-  if (window.TILE) TILE['Absensi Karyawan'] = ['t-usr', '🕘', 'Presensi, jadwal & outlet'];
+  if (window.TILE) TILE['Absensi Karyawan'] = ['t-usr', '🕘', 'Presensi, shift & outlet'];
   var bHome = mk('button', '', 'Absensi Karyawan'); bHome.classList.add('hidden'); $('v-home').insertBefore(bHome, $('btnUsers'));
   bHome.onclick = function () { DC.openAbsen(); };
   HOME_HOOKS.push(function () { bHome.classList.toggle('hidden', role() !== 'owner'); });
