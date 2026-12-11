@@ -376,8 +376,8 @@ dcModule('AbsenView', function () {
   }
   function outletForm(o, host) {
     var c = mk('div', 'ab-card'), isNew = !o; o = o || { name: '', address: '', lat: null, lng: null, radius_m: 100, is_active: true };
-    var hd = mk('div', 'ab-head'); hd.appendChild(mk('div', 'ab-av', '🏪')); var nm = mk('div', 'n');
-    nm.appendChild(mk('b', '', isNew ? 'Outlet baru' : o.name)); nm.appendChild(mk('small', '', isNew ? 'Isi data lalu simpan' : (o.is_main ? 'Outlet utama' : 'Outlet tambahan') + (o.is_active ? '' : ' · NONAKTIF')));
+    var hd = mk('div', 'ab-head'); hd.appendChild(mk('div', 'ab-av', o.is_test ? '🧪' : '🏪')); var nm = mk('div', 'n');
+    nm.appendChild(mk('b', '', isNew ? 'Outlet baru' : o.name)); nm.appendChild(mk('small', '', isNew ? 'Isi data lalu simpan' : (o.is_test ? 'Outlet TES (sementara, boleh di luar Bali)' : o.is_main ? 'Outlet utama' : 'Outlet tambahan') + (o.is_active ? '' : ' · NONAKTIF')));
     hd.appendChild(nm); c.appendChild(hd);
     c.appendChild(mk('span', 'ab-lbl', 'Nama outlet')); var n = mk('input'); n.value = o.name; n.maxLength = 80; c.appendChild(n);
     c.appendChild(mk('span', 'ab-lbl', 'Alamat (opsional)')); var ad = mk('input'); ad.value = o.address || ''; ad.maxLength = 160; c.appendChild(ad);
@@ -387,6 +387,11 @@ dcModule('AbsenView', function () {
     c.appendChild(mk('span', 'ab-lbl', 'Radius presensi (meter)')); var rd = mk('input'); rd.inputMode = 'numeric'; rd.value = String(o.radius_m || 100); c.appendChild(rd);
     var act = null;
     if (!isNew && !o.is_main) { var ar = mk('label', 'ab-mut'); ar.style.display = 'flex'; ar.style.gap = '8px'; ar.style.marginTop = '8px'; act = mk('input'); act.type = 'checkbox'; act.checked = o.is_active; act.style.width = 'auto'; ar.appendChild(act); ar.appendChild(document.createTextNode('Outlet aktif (bisa dipakai presensi)')); c.appendChild(ar); }
+    var tst = null;
+    if (isNew) {
+      var tr = mk('label', 'ab-mut'); tr.style.cssText = 'display:flex;gap:8px;margin-top:8px;align-items:flex-start'; tst = mk('input'); tst.type = 'checkbox'; tst.style.cssText = 'width:auto;margin-top:3px';
+      tr.appendChild(tst); tr.appendChild(document.createTextNode('🧪 Outlet TES (sementara) — boleh di luar Bali, misalnya rumah, untuk mencoba absen. Hapus lagi setelah selesai tes.')); c.appendChild(tr);
+    } else if (o.is_test) c.appendChild(mk('span', 'ab-help', '🧪 Ini outlet tes. Hapus setelah selesai mencoba supaya data bersih.'));
     if (o.is_main) c.appendChild(mk('span', 'ab-help', 'Titik outlet utama juga dipakai untuk menghitung jarak & bonus kurir di Dispatch.'));
     var bb = mk('div', 'ab-btns');
     var me = mk('button', 'ghost', '📍 Pakai lokasi saya'); me.type = 'button';
@@ -396,10 +401,15 @@ dcModule('AbsenView', function () {
     var sv = mk('button', '', isNew ? 'Simpan outlet baru' : 'Simpan'); sv.type = 'button';
     sv.onclick = async function () {
       var p = parsePt(pt.value); if (!p) { $('abOMsg').textContent = 'Titik lokasi belum benar. Contoh: -8.78952, 115.19627'; return; }
-      var ok = await oSend('att.outletSave', { outlet_id: isNew ? '' : o.outlet_id, name: n.value, address: ad.value, lat: String(p.lat), lng: String(p.lng), radius_m: rd.value, is_active: act ? act.checked : true }, sv, 'Outlet tersimpan.');
+      var ok = await oSend('att.outletSave', { outlet_id: isNew ? '' : o.outlet_id, name: n.value, address: ad.value, lat: String(p.lat), lng: String(p.lng), radius_m: rd.value, is_active: act ? act.checked : true, is_test: tst ? tst.checked : (o.is_test || false) }, sv, 'Outlet tersimpan.');
       if (ok && isNew) { O.newOutlet = false; oPaint(); }
     };
     bb.appendChild(me); bb.appendChild(gm); bb.appendChild(sv);
+    if (!isNew && o.is_test) {
+      var dl = mk('button', 'ghost', '🗑️ Hapus outlet tes'); dl.type = 'button'; dl.style.color = '#a52a24';
+      dl.onclick = function () { if (!confirm('Hapus outlet tes "' + o.name + '"? Titik lokasinya hilang (catatan absen yang sudah ada tetap tersimpan).')) return; oSend('att.outletDelete', { outlet_id: o.outlet_id }, dl, 'Outlet tes dihapus.'); };
+      bb.appendChild(dl);
+    }
     if (isNew) { var cx = mk('button', 'ghost', 'Batal'); cx.type = 'button'; cx.onclick = function () { O.newOutlet = false; oPaint(); }; bb.appendChild(cx); }
     c.appendChild(bb); host.appendChild(c);
   }

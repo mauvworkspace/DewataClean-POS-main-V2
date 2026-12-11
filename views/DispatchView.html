@@ -54,6 +54,11 @@
       .dsp-main button{padding:12px 4px;font-size:15px}.dsp-main button .ti{font-size:20px}
       .dsp-intro,.dsp-help{font-size:14px}
     }
+    #v-kur .hello{display:flex;align-items:center;gap:14px;padding:2px 2px 12px;margin-bottom:10px;border-bottom:1px solid var(--line,#e3e0ea)}
+    #v-kur .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#7b6bb0,#3b2f63);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:none;box-shadow:0 6px 14px rgba(59,47,99,.28)}
+    #v-kur .hello h2{margin:0;font-size:22px;line-height:1.2;text-transform:capitalize}#v-kur .hello .pill{margin:4px 0 0}
+    #kOff{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:8px 0 12px}#kOff .oi{font-size:22px;flex:none;line-height:1.2}
+    #v-kur #kPw,#v-kur #kOut{margin-top:10px}
     .kcard .khead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
     .kcard .kav{width:38px;height:38px;border-radius:50%;background:#ece9f5;color:#3b2f63;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
     .kcard .kn{flex:1;min-width:0}.kcard .kn b{display:block}.kcard .kn small{color:#6b6880}
@@ -64,7 +69,7 @@
 
   <div id="v-kur" class="card hidden">
     <div class="hello"><div class="av" id="kAv">?</div><div><h2 id="kName"></h2><span class="pill">KURIR</span></div></div>
-    <div id="kOff" class="info hidden">Sistem dispatch kurir sedang tidak aktif. Hubungi admin bila ada tugas untuk Anda.</div>
+    <div id="kOff" class="info hidden"><span class="oi">🛵</span><span>Daftar tugas antar-jemput belum diaktifkan Owner, jadi belum ada tugas yang bisa diambil. Hubungi admin bila ada tugas untuk Anda.</span></div>
     <div id="kMain">
       <div class="dsp-sw"><div class="tx"><b>Siap menerima tugas</b><small id="kAvSub"></small></div><button id="kAvSw" class="sw" aria-label="Siap menerima tugas"></button></div>
       <div class="dsp-tabs"><button id="kTabO" class="act">Tersedia</button><button id="kTabM" class="ghost">Tugas saya</button><button id="kTabE" class="ghost">Komisi</button></div>
