@@ -30,6 +30,10 @@
   #v-ordnew .bad { border-color:#c0392b !important; box-shadow:0 0 0 3px rgba(192,57,43,.18) !important; }
   a.locl { color:#1a5fb4; font-weight:700; text-decoration:underline; text-decoration-color:rgba(26,95,180,.35); text-underline-offset:3px; }
   a.locl:hover { text-decoration-color:#1a5fb4; }
+  .ptbag { margin-top:10px; padding:12px 14px; border-radius:14px; font-weight:800; font-size:16px; letter-spacing:.3px; }
+  .ptbag:empty { display:none; }
+  .ptbag.k-hitam { background:#1d1b22; color:#fff; border:2px solid #000; }
+  .ptbag.k-biru { background:#1E6FD9; color:#fff; border:2px solid #0f4fa8; }
 </style>
 
 <template id="tpl-sales">
@@ -143,10 +147,14 @@
         <div class="bt">🧺 Detail order partner</div>
         <label for="slPtProp">Properti partner</label>
         <select id="slPtProp"></select>
+        <div id="slPtBag" class="ptbag"></div>
         <div class="muted" id="slPtHint" style="margin-top:6px"></div>
         <div class="muted" style="margin-top:4px"><a id="slPtMap" target="_blank" rel="noopener">Lihat lokasi di Google Maps</a></div>
-        <label for="slPtRoom" id="slPtRoomL">Nomor kamar</label>
-        <input id="slPtRoom" type="text" maxlength="30" placeholder="Contoh: 305">
+        <div style="margin-top:10px"><a id="slPtRoomT" href="#" style="font-size:14px">+ Tambah nomor kamar (opsional)</a></div>
+        <div id="slPtRoomW" class="hidden">
+          <label for="slPtRoom" id="slPtRoomL">Nomor kamar (opsional)</label>
+          <input id="slPtRoom" type="text" maxlength="30" placeholder="Contoh: 305">
+        </div>
         <label for="slPtBags">Jumlah kantong</label>
         <input id="slPtBags" type="text" inputmode="numeric" placeholder="Contoh: 3">
         <label for="slPtPrice">Harga per kg (Rp) · tetap, sesuai Paket &amp; Harga</label>
@@ -252,6 +260,8 @@ dcModule('SalesView', function () {
       : (st === 'Siap Diambil' || st === 'Siap Diantar' || st === 'Sedang Diantar') ? 'warn' : '';
     return mk('span', 'pill ' + cls, st);
   };
+  // Warna kantong partner The Peak: otomatis dari properti (Apartment = hitam, Villa = biru).
+  DC.bagColor = function (prop) { prop = String(prop || ''); return /apartment/i.test(prop) ? 'hitam' : /villa/i.test(prop) ? 'biru' : ''; };
   DC.kv = function (label, value) {
     var r = mk('div', 'hrow');
     r.appendChild(mk('div', 'muted', label));
@@ -579,7 +589,8 @@ dcModule('SalesView', function () {
     $('slPtMap').href = partnerCfg.map;
     ['slPtRoom', 'slPtBags', 'slPtLoc'].forEach(function (id) { $(id).value = ''; });
     var pp = partnerPkg(); $('slPtPrice').value = pp ? String(pp.unit_price) : '';
-    $('slPtLoc').placeholder = 'Kosongkan untuk memakai lokasi The Peak Villas';
+    $('slPtLoc').placeholder = 'Kosongkan untuk memakai lokasi The Peak';
+    $('slPtRoomW').classList.add('hidden'); $('slPtRoomT').classList.remove('hidden');
     renderKmOptions();
     kmBack(); $('slNoItems').textContent = ''; rows = [];
     addItemRow();
@@ -604,8 +615,11 @@ dcModule('SalesView', function () {
   function onPropChange() {
     var c = partnerCfg.props[$('slPtProp').value] || {};
     $('slPtHint').textContent = c.bag ? 'Kantong ' + c.bag + ', PIC ' + c.pic + '. Barang bernoda tetap di kantong TREATMENT, kirim foto.' : '';
-    $('slPtRoomL').textContent = c.room ? 'Nomor kamar (wajib, tulis di label kantong)' : 'Nomor kamar (opsional)';
+    var bag = String(c.bag || '').toLowerCase(), bx = $('slPtBag');
+    bx.className = 'ptbag ' + (bag === 'hitam' ? 'k-hitam' : bag === 'biru' ? 'k-biru' : '');
+    bx.textContent = bag ? '🛍️ Warna kantong: ' + bag.toUpperCase() : '';
   }
+  $('slPtRoomT').onclick = function (e) { e.preventDefault(); $('slPtRoomW').classList.remove('hidden'); $('slPtRoomT').classList.add('hidden'); $('slPtRoom').focus(); };
   $('slPtProp').onchange = function () { onPropChange(); recalc(); };
   ['slPtBags', 'slPtPrice'].forEach(function (id) { $(id).oninput = function () { recalc(); }; });
 
@@ -789,7 +803,6 @@ dcModule('SalesView', function () {
       if (!pp) { fail('Paket partner belum tersedia. Muat ulang halaman atau hubungi Owner.'); return; }
       var prop = $('slPtProp').value, cfg = partnerCfg.props[prop] || {}, room = $('slPtRoom').value.trim();
       var bags = parseInt(digits($('slPtBags').value) || '0', 10);
-      if (cfg.room && !room) { fail('Nomor kamar belum diisi (dipakai untuk label kantong).', $('slPtRoom')); return; }
       if (!(bags >= 1 && bags <= 200)) { fail('Jumlah kantong belum benar. Isi angka 1 sampai 200.', $('slPtBags')); return; }
       payload = {
         partner: { property: prop, room: room, bags: bags },

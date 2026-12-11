@@ -117,6 +117,8 @@
   .tline { font-size:13px; margin-top:3px; line-height:1.5; }
   .t-pkg { color:#5b3fa0; font-weight:700; }
   .t-qty { color:#0b7285; font-weight:700; background:#DDF4F7; padding:1px 8px; border-radius:99px; font-size:12px; }
+  .bagc { display:inline-block; padding:2px 10px; border-radius:99px; font-weight:800; font-size:12px; color:#fff; }
+  .bagc.k-hitam { background:#1d1b22; } .bagc.k-biru { background:#1E6FD9; }
   .t-bag { color:#8a5a00; font-weight:700; background:#FFF1C9; padding:1px 8px; border-radius:99px; font-size:12px; }
   .t-date { color:#3f5f8f; font-weight:600; }
   .fin-big { width:100%; background:#1f8a4c; color:#fff; border:0; border-radius:14px; padding:14px; font-weight:800; font-size:16px; box-shadow:0 3px 10px rgba(31,138,76,.3); }
@@ -737,6 +739,7 @@ dcModule('OrdersView', function () {
       if (o.items_summary || (o.is_partner && o.bag_count)) {
         var il = mk('div', 'opkg');
         if (o.is_partner && o.bag_count) il.appendChild(mk('span', 't-bag', '🧺 ' + o.bag_count + ' kantong'));
+        if (o.is_partner && DC.bagColor(o.partner_label || '')) { var bc = DC.bagColor(o.partner_label); il.appendChild(mk('span', 'bagc k-' + bc, bc.toUpperCase())); }
         String(o.items_summary || '').split(', ').forEach(function (part) {
           if (!part) return;
           var seg = part.split(' · ');
@@ -972,7 +975,7 @@ dcModule('OrdersView', function () {
       var billed = DC.billed(i.quantity, i.min_qty, i.exact);
       L.push('・Jumlah: ' + String(i.quantity).replace('.', ',') + ' ' + i.unit + (billed !== i.quantity ? ' (ditagih ' + String(billed).replace('.', ',') + ' ' + i.unit + ')' : ''));
     });
-    if (o.partner_property) L.push('・Kantong: ' + (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' (CLEAN ' + (o.bag_clean_kg || 0) + ' kg | TREATMENT ' + (o.bag_treat_kg || 0) + ' kg)' : ''));
+    if (o.partner_property) L.push('・Kantong: ' + (DC.bagColor(o.partner_property) ? DC.bagColor(o.partner_property).toUpperCase() + ', ' : '') + (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' (CLEAN ' + (o.bag_clean_kg || 0) + ' kg | TREATMENT ' + (o.bag_treat_kg || 0) + ' kg)' : ''));
     if (o.notes) L.push('・Catatan: ' + o.notes);
     if (o.extra_notes) L.push('・' + o.extra_notes);
     L.push('');
@@ -1142,6 +1145,8 @@ dcModule('OrdersView', function () {
     }
     if (partner) {
       box.appendChild(DC.kv('Properti', o.partner_property + (o.partner_room ? ' · Kamar ' + o.partner_room : '')));
+      var bgc = DC.bagColor(o.partner_property);
+      if (bgc) { var bkv = DC.kv('Warna kantong', ''); var bs = bkv.lastChild || bkv; bs.textContent = ''; bs.appendChild(mk('span', 'bagc k-' + bgc, bgc.toUpperCase())); box.appendChild(bkv); }
       box.appendChild(DC.kv('Jumlah kantong', (o.bag_count || '-') + (o.bag_clean_kg || o.bag_treat_kg ? ' · CLEAN ' + (o.bag_clean_kg || 0) + ' kg · TREATMENT ' + (o.bag_treat_kg || 0) + ' kg' : '')));
     }
 

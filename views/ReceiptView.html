@@ -110,6 +110,8 @@ dcModule('ReceiptView', function () {
     if (partner) {
       row('Property', o.partner_property, true);
       if (o.partner_room) row('Room', String(o.partner_room), true);
+      var bgc = DC.bagColor ? DC.bagColor(o.partner_property) : '';
+      if (bgc) row('Bag color', bgc === 'hitam' ? 'Black' : 'Blue', true);
       row('Number of bags', String(o.bag_count || '-'), true);
       if (o.weighed && (o.bag_clean_kg || o.bag_treat_kg)) {
         row('CLEAN bag', fmtNum(o.bag_clean_kg || 0) + ' kg', true);
