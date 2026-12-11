@@ -22,20 +22,21 @@ dcModule('NavView', function () {
     var vis = !!state.user && $('v-login').classList.contains('hidden') && $('loading').classList.contains('hidden');
     ham.classList.toggle('hidden', !vis); place();
     var b = ham.querySelector('.bdg'); if (b) b.remove();
-    if (vis && info.alerts) ham.appendChild(mk('span', 'bdg', String(info.alerts)));
+    var nb = (info.alerts || 0) + (info.attBadge || 0);
+    if (vis && nb) ham.appendChild(mk('span', 'bdg', String(nb)));
   }
   function close() { nav.classList.remove('on'); ov.classList.remove('on'); }
   function items() {
     var r = role(), a = [];
     var oa = r === 'owner' || r === 'admin';
     var ab = DC.openAbsen && (r === 'admin' || r === 'kurir') && info.att;
-    if (r === 'kurir') { a.push(['🛵', 'Tugas saya', function () { DC.openKurir(); }]); if (ab) a.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attTodo ? '!' : 0]); }
+    if (r === 'kurir') { a.push(['🛵', 'Tugas saya', function () { DC.openKurir(); }]); if (ab) a.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attBadge || (info.attTodo ? '!' : 0)]); }
     else {
       if (DC.canSee && DC.canSee()) a.push(['🧺', 'Pesanan', function () { DC.openOrders(); }]);
       if (DC.openCust) a.push(['👥', 'Pelanggan', function () { DC.openCust(); }]);
       if (DC.openDispatch && oa) a.push(['🛵', 'Dispatch Kurir', function () { DC.openDispatch(); }, info.alerts]);
-      if (ab) a.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attTodo ? '!' : 0]);
-      if (DC.openAbsen && r === 'owner') a.push(['🕘', 'Absensi Karyawan', function () { DC.openAbsen(); }]);
+      if (ab) a.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attBadge || (info.attTodo ? '!' : 0)]);
+      if (DC.openAbsen && r === 'owner') a.push(['🕘', 'Absensi Karyawan', function () { DC.openAbsen(); }, info.attBadge]);
       if (oa) a.push(['🛡️', r === 'owner' ? 'Kelola Pengguna' : 'Kelola Kurir', function () { $('btnUsers').click(); }]);
       if (r === 'owner') {
         a.push(['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }]);
@@ -67,8 +68,8 @@ dcModule('NavView', function () {
     }
     draw(); ov.classList.add('on'); nav.classList.add('on');
     if (!info.srv) call('app.version', {}, { quiet: true }).then(function (r) { if (r && r.ok && r.data) { info.srv = r.data.build; if (nav.classList.contains('on')) draw(); } });
-    if ((role() === 'admin' || role() === 'kurir') && DC.attRefresh) {
-      DC.attRefresh().then(function (i) { info.att = i.enabled; info.attTodo = i.todo; if (nav.classList.contains('on')) draw(); });
+    if (DC.attRefresh) {
+      DC.attRefresh().then(function (i) { info.att = i.enabled; info.attTodo = i.todo; info.attBadge = i.badge || 0; if (nav.classList.contains('on')) draw(); paintHam(); });
     }
     if (role() === 'owner' || role() === 'admin') {
       var r = await call('dispatch.status', {}, { quiet: true });
