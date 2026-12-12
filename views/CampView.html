@@ -1,0 +1,149 @@
+<style id="dcCampCss">
+#dcCpOv{position:fixed;inset:0;background:#F6F4FB;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcCpOv.on{display:block}
+#dcCp{max-width:980px;margin:0 auto;padding:14px 14px 90px}
+#dcCp .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#F6F4FB;padding:8px 0;z-index:3}
+#dcCp .hd h2{margin:0;font-size:18px;flex:1;min-width:0}
+#dcCp button{width:auto;margin:0;box-shadow:none}
+#dcCp .hd button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px rgba(30,22,60,.15)}
+#dcCp .note{background:#EEF3FF;border:1.5px solid #cfdcff;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;margin:6px 0 10px;color:#2d3f73}
+#dcCp .card{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:14px;margin-top:10px}
+#dcCp .card h3{margin:0 0 4px;font-size:16px;color:#3b2f63}
+#dcCp .sub{font-size:12.5px;color:#7a7596;line-height:1.5;margin:2px 0 8px}
+#dcCp label{display:block;font-weight:700;font-size:13px;margin-top:10px;color:#3b2f63}
+#dcCp input{padding:10px;border:1.5px solid #ddd8ec;border-radius:10px;font-size:15px;min-width:0;box-sizing:border-box;width:100%}
+#dcCp .flt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dcCp .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#dcCp .chips button,#dcCp .sv{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#e4e0ef;color:#5b5675}
+#dcCp .sv{background:#6B4FD8;color:#fff}
+#dcCp .sv.ghost{background:#e4e0ef;color:#5b5675}
+#dcCp .msg{font-size:13px;min-height:18px;margin-top:6px}
+#dcCp .msg.er{color:#a52a24}#dcCp .msg.ok{color:#17683f}
+#dcCp .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+#dcCp .grid .card{margin-top:0}
+#dcCp .em{font-size:26px;line-height:1}
+#dcCp .nm{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#dcCp .nm b{font-size:16px;color:#3b2f63}
+#dcCp .nm small{display:block;color:#7a7596;font-size:12px}
+#dcCp .ln{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-bottom:1px dashed #ece8f6}
+#dcCp .ln:last-of-type{border-bottom:0}
+#dcCp .ln b{color:#17683f}
+#dcCp .cost{margin-top:8px;background:#F3F0FA;border-radius:12px;padding:8px 10px}
+#dcCp .cost .ln b{color:#3b2f63}
+#dcCp .mut{font-size:12.5px;color:#7a7596;margin-top:6px;line-height:1.5}
+#dcCp .er3{display:grid;grid-template-columns:70px 70px 1fr 42px;gap:6px;margin-top:6px;align-items:center}
+#dcCp .er3 button{padding:10px 0;border:0;border-radius:10px;background:#f4dcdc;color:#a52a24;font-weight:800}
+@media (min-width:760px){#dcCp{padding:20px 24px 90px}#dcCp .card{padding:18px}}
+</style>
+<script>
+dcModule('CampView', function () {
+  var ov = mk('div'); ov.id = 'dcCpOv'; var root = mk('div'); root.id = 'dcCp'; ov.appendChild(root); document.body.appendChild(ov);
+  var S = { data: null, from: '', to: '', cost: {}, edit: null };
+  function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  function num(v) { return Number(String(v == null ? '' : v).replace(/\D/g, '')) || 0; }
+  function close() { ov.classList.remove('on'); }
+  function isOwner() { return !!(state.user && state.user.role === 'owner'); }
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  async function load(p, quiet) {
+    var r = await call('camp.report', p || {}, { quiet: !!quiet });
+    if (!r.ok) {
+      if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return; }
+      root.innerHTML = ''; root.appendChild(mk('p', '', (r.error && r.error.message) || 'Gagal memuat laporan kampanye.')); return;
+    }
+    S.data = r.data; S.from = r.data.from; S.to = r.data.to; paint();
+  }
+
+  function rowFor(group) { var rows = S.data.rows || []; for (var i = 0; i < rows.length; i++) if (rows[i].group === group) return rows[i]; return { orders: 0, revenue: 0, paid_orders: 0, customers: 0, repeat_customers: 0, avg: 0 }; }
+
+  function card(emoji, title, sub, group, host) {
+    var d = rowFor(group), c = mk('div', 'card');
+    var nm = mk('div', 'nm'); nm.appendChild(mk('span', 'em', emoji));
+    var t = mk('div'); t.appendChild(mk('b', '', title)); if (sub) t.appendChild(mk('small', '', sub)); nm.appendChild(t); c.appendChild(nm);
+    [['Nota', d.orders], ['Omzet', rp(d.revenue)], ['Rata-rata per nota', rp(d.avg)], ['Nota sudah lunas', d.paid_orders],
+     ['Pelanggan', d.customers], ['Pelanggan order ulang', d.repeat_customers]].forEach(function (x) {
+      var l = mk('div', 'ln'); l.appendChild(mk('span', '', x[0])); l.appendChild(mk('b', '', String(x[1]))); c.appendChild(l);
+    });
+    if (/^_/.test(group) === false) {
+      var cb = mk('div', 'cost'); cb.appendChild(mk('label', '', 'Biaya iklan periode ini (isi manual, tidak disimpan)'));
+      var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.placeholder = 'Rp'; inp.value = S.cost[group] ? Number(S.cost[group]).toLocaleString('id-ID') : '';
+      var o1 = mk('div', 'ln'), o2 = mk('div', 'ln'), o3 = mk('div', 'ln');
+      var v1 = mk('b', ''), v2 = mk('b', ''), v3 = mk('b', '');
+      o1.appendChild(mk('span', '', 'Biaya per nota')); o1.appendChild(v1);
+      o2.appendChild(mk('span', '', 'Omzet dibanding biaya')); o2.appendChild(v2);
+      o3.appendChild(mk('span', '', 'Sisa setelah biaya iklan')); o3.appendChild(v3);
+      function calc() {
+        var cost = num(inp.value); S.cost[group] = cost;
+        v1.textContent = cost && d.orders ? rp(Math.round(cost / d.orders)) : '-';
+        v2.textContent = cost ? (d.revenue / cost).toFixed(2).replace('.', ',') + ' x' : '-';
+        v3.textContent = cost ? rp(d.revenue - cost) : '-';
+      }
+      inp.oninput = function () { var n = num(inp.value); inp.value = n ? n.toLocaleString('id-ID') : ''; calc(); };
+      cb.appendChild(inp); cb.appendChild(o1); cb.appendChild(o2); cb.appendChild(o3); c.appendChild(cb); calc();
+    }
+    host.appendChild(c);
+  }
+
+  function editor(host) {
+    var c = mk('div', 'card'); c.appendChild(mk('h3', '', 'Daftar kampanye (hanya owner)'));
+    c.appendChild(mk('div', 'sub', 'Kode dan emoji harus sama dengan yang dipasang di website (parameter ?src= dan emoji di pesan WhatsApp). Emoji tidak boleh sama antar kampanye. Mengubah nama atau emoji tidak mengubah pesanan lama, hanya cara menampilkannya.'));
+    if (!S.edit) S.edit = (S.data.campaigns || []).map(function (x) { return { code: x.code, emoji: x.emoji, name: x.name }; });
+    var list = mk('div'); c.appendChild(list);
+    function draw() {
+      list.innerHTML = '';
+      S.edit.forEach(function (x, i) {
+        var r = mk('div', 'er3');
+        var a = document.createElement('input'); a.value = x.code; a.placeholder = 'Kode'; a.maxLength = 8; a.oninput = function () { x.code = a.value; };
+        var b = document.createElement('input'); b.value = x.emoji; b.placeholder = 'Emoji'; b.maxLength = 8; b.oninput = function () { x.emoji = b.value; };
+        var n = document.createElement('input'); n.value = x.name; n.placeholder = 'Nama kampanye'; n.maxLength = 40; n.oninput = function () { x.name = n.value; };
+        var d = mk('button', '', '✕'); d.type = 'button'; d.onclick = function () { S.edit.splice(i, 1); draw(); };
+        r.appendChild(a); r.appendChild(b); r.appendChild(n); r.appendChild(d); list.appendChild(r);
+      });
+    }
+    draw();
+    var row = mk('div', 'chips');
+    var add = mk('button', '', '+ Tambah kampanye'); add.type = 'button'; add.onclick = function () { if (S.edit.length >= 10) return; S.edit.push({ code: '', emoji: '', name: '' }); draw(); };
+    var sv = mk('button', 'sv', 'Simpan daftar'); sv.type = 'button';
+    var msg = mk('div', 'msg');
+    sv.onclick = async function () {
+      busy(sv, true, 'Menyimpan...');
+      var r = await call('camp.save', { items: S.edit });
+      busy(sv, false, 'Simpan daftar');
+      if (!r.ok) { msg.className = 'msg er'; msg.textContent = (r.error && r.error.message) || 'Gagal menyimpan.'; return; }
+      S.edit = null; msg.className = 'msg ok'; msg.textContent = 'Tersimpan.';
+      await load({ from: S.from, to: S.to }, true);
+      if (DC.dropFormCache) DC.dropFormCache();
+    };
+    row.appendChild(add); row.appendChild(sv); c.appendChild(row); c.appendChild(msg); host.appendChild(c);
+  }
+
+  function paint() {
+    var keep = ov.scrollTop; root.innerHTML = '';
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '📣 Kampanye iklan')); var cb = mk('button', '', 'Tutup'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
+    root.appendChild(mk('div', 'note', 'Pesanan dihitung per kampanye dari kolom "Kampanye iklan" di form pesanan. Kolom itu terisi otomatis kalau chat yang ditempel ke ✨ AI memuat emoji kampanye. Pesanan yang dibatalkan tidak dihitung. Jumlah klik iklan tetap dilihat di Google Ads; di sini yang terlihat jumlah nota dan omzetnya. Hasilnya perkiraan, bukan 100% presisi: pelanggan yang menghapus emoji atau memesan dari kontak lama tidak bertanda.'));
+    var f = mk('div', 'card'); f.appendChild(mk('h3', '', 'Periode'));
+    var g = mk('div', 'flt');
+    var l1 = mk('div'); l1.appendChild(mk('label', '', 'Dari')); var i1 = document.createElement('input'); i1.type = 'date'; i1.value = S.from; l1.appendChild(i1);
+    var l2 = mk('div'); l2.appendChild(mk('label', '', 'Sampai')); var i2 = document.createElement('input'); i2.type = 'date'; i2.value = S.to; l2.appendChild(i2);
+    g.appendChild(l1); g.appendChild(l2); f.appendChild(g);
+    var ch = mk('div', 'chips');
+    function go(a, b) { S.cost = {}; load({ from: a, to: b }, true); }
+    var go1 = mk('button', 'sv', 'Tampilkan'); go1.type = 'button'; go1.onclick = function () { if (!i1.value || !i2.value) return; go(i1.value, i2.value); };
+    ch.appendChild(go1);
+    [['7 hari', 6], ['30 hari', 29], ['90 hari', 89]].forEach(function (x) {
+      var b = mk('button', '', x[0]); b.type = 'button';
+      b.onclick = function () { var t = new Date(S.to + 'T00:00:00'); var a = new Date(t.getTime() - x[1] * 86400000); go(ymd(a), S.to); };
+      ch.appendChild(b);
+    });
+    f.appendChild(ch); root.appendChild(f);
+
+    var H = mk('div', 'grid'); root.appendChild(H);
+    (S.data.campaigns || []).forEach(function (c) { card(c.emoji, c.name, 'Kode ' + c.code, c.code, H); });
+    card('📣', 'Google Ads tanpa kampanye', 'Asal Google Ads, kampanye tidak diketahui', '_ads', H);
+    card('🧾', 'Sumber lain', 'Instagram, referral, datang langsung, partner, dan lainnya', '_other', H);
+    if (isOwner()) editor(root);
+    ov.scrollTop = keep;
+  }
+  DC.openCamp = function () { root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.edit = null; S.cost = {}; load({}, false); };
+});
+</script>

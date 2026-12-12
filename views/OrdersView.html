@@ -1138,6 +1138,7 @@ dcModule('OrdersView', function () {
     box.appendChild(cRow);
     box.appendChild(DC.kv('Metode layanan', DC.FUL[o.fulfillment] || o.fulfillment));
     if (o.source) box.appendChild(DC.kv('Sumber pelanggan', o.source));
+    if (o.campaign) box.appendChild(DC.kv('Kampanye iklan', o.campaign_label || o.campaign));
     if (o.location) { var lr = mk('div', 'hrow'); lr.appendChild(mk('div', 'muted', 'Lokasi')); var lv = mk('div'); lv.appendChild(DC.locNode(o.location, o.map_link)); lr.appendChild(lv); box.appendChild(lr); }
     if (o.map_link) {
       var mr = mk('div', 'hrow'); mr.appendChild(mk('div', 'muted', 'Google Maps'));

@@ -99,6 +99,7 @@ dcModule('NavView', function () {
       if (ab) a.push(['🕘', 'Absen', function () { DC.openAbsen(); }, info.attBadge || (info.attTodo ? '!' : 0)]);
       if (DC.openAbsen && r === 'owner') a.push(['🕘', 'Absensi Karyawan', function () { DC.openAbsen(); }, info.attBadge]);
       if (DC.openGaji && r === 'owner') a.push(['💰', 'Gaji', function () { DC.openGaji(); }]);
+      if (DC.openCamp && oa) a.push(['📣', 'Kampanye iklan', function () { DC.openCamp(); }]);
       if (oa) a.push(['🛡️', r === 'owner' ? 'Kelola Pengguna' : 'Kelola Kurir', function () { $('btnUsers').click(); }]);
       if (r === 'owner') {
         a.push(['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }]);

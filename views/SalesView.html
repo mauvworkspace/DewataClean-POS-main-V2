@@ -140,6 +140,11 @@
           <div class="bt">📣 Asal pelanggan</div>
           <label for="slNoSrc">Asal pelanggan (wajib)</label>
           <select id="slNoSrc"></select>
+          <div id="slNoCampW" class="hidden">
+            <label for="slNoCamp">Kampanye iklan (opsional)</label>
+            <select id="slNoCamp"></select>
+            <div class="muted" id="slNoCampHint" style="margin-top:4px"></div>
+          </div>
         </div>
       </div>
 
@@ -530,7 +535,7 @@ dcModule('SalesView', function () {
   };
 
   // ================= PESANAN BARU =================
-  var orderMode = 'customer', sources = [], partnerCfg = { props: {}, map: '' }, lastLocAuto = '';
+  var orderMode = 'customer', sources = [], campaigns = [], partnerCfg = { props: {}, map: '' }, lastLocAuto = '';
 
   function partnerPkg() { return pk.packages.filter(isPartnerPkg)[0]; }
 
@@ -571,7 +576,7 @@ dcModule('SalesView', function () {
     if (r.ok && !warm) { fdCache = r.data; fdAt = Date.now(); }
     $('slNoLoad').textContent = '';
     if (!r.ok) { handleErr(r, 'slNoMsg'); return; }
-    partnerCust = r.data.partner_customer || null; pk = r.data.packages; cust = r.data.customers; fees = r.data.fees; sources = r.data.sources; partnerCfg = r.data.partner;
+    partnerCust = r.data.partner_customer || null; pk = r.data.packages; cust = r.data.customers; fees = r.data.fees; sources = r.data.sources; campaigns = r.data.campaigns || []; partnerCfg = r.data.partner;
     $('slNoBody').classList.remove('hidden');
     aiOn = !!r.data.ai; aiDone = false; aiLock(); $('slAiText').value = ''; $('slAiImg').value = ''; aiShow(null);
     $('btnSlNoAi').classList.toggle('hidden', !r.data.ai);
@@ -585,6 +590,7 @@ dcModule('SalesView', function () {
     $('slNoLoc').value = ''; lastLocAuto = '';
     $('slNoSrc').innerHTML = '<option value="">Pilih asal pelanggan</option>' + sources.map(function (s) { return '<option>' + s + '</option>'; }).join('');
     if (sources.indexOf('Google Ads') >= 0) $('slNoSrc').value = 'Google Ads';
+    campFill(); campToggle();
     $('slPtProp').innerHTML = Object.keys(partnerCfg.props).map(function (k) { return '<option>' + k + '</option>'; }).join('');
     $('slPtMap').href = partnerCfg.map;
     ['slPtRoom', 'slPtBags', 'slPtLoc'].forEach(function (id) { $(id).value = ''; });
@@ -831,7 +837,7 @@ dcModule('SalesView', function () {
       payload = {
         customer_id: chosen.customer_id, fulfillment: ful, items: items, extra_fee: extra, notes: $('slNoNotes').value,
         map_link: ful === 'pickup_delivery' ? $('slNoMap').value.trim() : '',
-        source: $('slNoSrc').value, location: ful === 'pickup_delivery' ? $('slNoLoc').value.trim() : '',
+        source: $('slNoSrc').value, campaign: campValue(), location: ful === 'pickup_delivery' ? $('slNoLoc').value.trim() : '',
         distance_km: ful === 'pickup_delivery' && kmApplies() ? Number($('slNoKm').value) : '',
         pickup_scheduled: pickup, delivery_scheduled: delivery
       };
@@ -842,6 +848,27 @@ dcModule('SalesView', function () {
     if (!res.ok) { handleErr(res, 'slNoMsg'); if (res.error && res.error.code !== 'AUTH') fail(res.error.message); return; }
     DC.showDetail(res.data, 'Pesanan berhasil dibuat.');
   };
+
+  // ---------- kampanye iklan (opsional, hanya bila asal = Google Ads) ----------
+  function campFill() {
+    var sel = $('slNoCamp'); sel.textContent = '';
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Tidak tahu / bukan dari kampanye'; sel.appendChild(o0);
+    campaigns.forEach(function (c) { var o = document.createElement('option'); o.value = c.code; o.textContent = c.emoji + ' ' + c.name; sel.appendChild(o); });
+    $('slNoCampHint').textContent = campaigns.length ? 'Pelanggan dari iklan biasanya mengirim pesan yang berakhir dengan emoji: ' + campaigns.map(function (c) { return c.emoji + ' = ' + c.name; }).join(', ') + '.' : '';
+  }
+  function campToggle() {
+    var on = $('slNoSrc').value === 'Google Ads' && campaigns.length > 0;
+    $('slNoCampW').classList.toggle('hidden', !on);
+    if (!on) $('slNoCamp').value = '';
+  }
+  function campValue() { return $('slNoSrc').value === 'Google Ads' ? $('slNoCamp').value : ''; }
+  $('slNoSrc').addEventListener('change', campToggle);
+  // cari emoji kampanye di teks chat (yang paling awal muncul)
+  function campFromText(t) {
+    var best = null, at = 1e9; t = String(t || '');
+    campaigns.forEach(function (c) { var i = t.indexOf(c.emoji); if (i >= 0 && i < at) { at = i; best = c; } });
+    return best;
+  }
 
   // ================= ISI OTOMATIS DENGAN AI (Owner & Admin) =================
   var AI_USED = 'AI sudah dipakai untuk form ini, jadi tidak dibuka lagi supaya tidak boros token. Periksa dan ubah form secara manual, atau buat pesanan baru untuk memakai AI lagi.';
@@ -926,7 +953,8 @@ dcModule('SalesView', function () {
     try { img = await readImg(aiPicked || $('slAiImg').files[0]); } catch (e) { $('slAiMsg').textContent = e.message; return; }
     if (!$('slAiText').value.trim() && !img) { $('slAiMsg').textContent = 'Tempel teks chat atau lampirkan gambar dulu.'; return; }
     busy(b, true, 'Membaca...');
-    var r = await call('ai.parse', { text: $('slAiText').value, img: img || '', mime: 'image/jpeg' });
+    var aiTxt = $('slAiText').value;
+    var r = await call('ai.parse', { text: aiTxt, img: img || '', mime: 'image/jpeg', camps: campaigns });
     busy(b, false, 'Baca dengan AI');
     if (!r.ok) { handleErr(r, 'slAiMsg'); return; }
     var d = r.data;
@@ -940,6 +968,10 @@ dcModule('SalesView', function () {
     if (d.location) $('slNoLoc').value = d.location;
     if (d.note) $('slNoNotes').value = d.note;
     if (d.source) $('slNoSrc').value = d.source;
+    var campHit = campFromText(aiTxt) || campaigns.filter(function (c) { return c.code === d.camp; })[0] || null;
+    if (campHit) { $('slNoSrc').value = 'Google Ads'; }
+    campToggle();
+    if (campHit) { $('slNoCamp').value = campHit.code; }
     if (d.items && d.items.length) {
       kmBack(); $('slNoItems').textContent = ''; rows = [];
       d.items.forEach(function (it) {
@@ -952,7 +984,7 @@ dcModule('SalesView', function () {
     recalc();
     show('v-ordnew');
     var who = chosen ? '' : ' Pelanggan "' + (d.name || '?') + '" (' + (d.phone || 'tanpa nomor') + ') belum ada di daftar: pilih atau tambahkan dulu.';
-    $('slNoMsg').textContent = 'AI sudah mengisi form. Periksa lagi sebelum disimpan.' + who;
+    $('slNoMsg').textContent = 'AI sudah mengisi form. Periksa lagi sebelum disimpan.' + (campHit ? ' Kampanye terbaca: ' + campHit.emoji + ' ' + campHit.name + '.' : '') + who;
     if (!chosen && d.name) {
       $('slNoSearch').value = d.name; renderResults();
       // Pelanggan belum ada: buka form Pelanggan baru yang sudah terisi dari AI, tinggal periksa lalu Simpan.
