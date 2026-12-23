@@ -447,7 +447,31 @@ dcModule('SalesView', function () {
     q = q.trim().toLowerCase();
     if (!q) return true;
     var qd = digits(q);
-    return c.full_name.toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && c.whatsapp.indexOf(qd) >= 0);
+    // Nomor tersimpan berawalan 62, jadi pencarian "08..." juga dicocokkan sebagai "628...".
+    return c.full_name.toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && (c.whatsapp.indexOf(qd) >= 0 || c.whatsapp.indexOf(waNorm(qd)) >= 0));
+  }
+  // Sama dengan aturan server: buang selain angka, awalan 0 diganti 62.
+  function waNorm(v) { var d = digits(v); return d.charAt(0) === '0' ? '62' + d.slice(1) : d; }
+
+  // Nomor WhatsApp bentrok: tampilkan siapa pemiliknya supaya bisa langsung dipakai.
+  async function showWaOwner(wa) {
+    var ctx = custForm;
+    var r = await call('customers.list', { deleted: false }, { quiet: true });
+    if (!r.ok || custForm !== ctx) return;
+    var key = waNorm(wa);
+    var c = r.data.filter(function (x) { return x.whatsapp === key && x.customer_id !== ctx.id; })[0];
+    if (!c) return;
+    var box = $('slCfMsg');
+    box.appendChild(mk('div', '', 'Nomor ' + c.whatsapp + ' dipakai oleh: ' + c.full_name + (c.address ? ' · ' + c.address : '')));
+    if (ctx.partner) return;
+    box.appendChild(smallBtn(ctx.fromOrder ? 'Pakai pelanggan ini' : 'Lihat pelanggan ini', function () {
+      if (ctx.fromOrder) {
+        if (!cust.some(function (x) { return x.customer_id === c.customer_id; })) cust.push(c);
+        chosen = c; renderChosen(); show('v-ordnew');
+      } else {
+        custShowDeleted = false; $('slCustSearch').value = c.whatsapp; DC.openCust();
+      }
+    }));
   }
 
   function renderCust() {
@@ -523,7 +547,7 @@ dcModule('SalesView', function () {
     if (custForm.mode === 'create') r = await call('customers.create', payload);
     else { payload.customer_id = custForm.id; r = await call('customers.update', payload); }
     busy(b, false, 'Simpan');
-    if (!r.ok) { handleErr(r, 'slCfMsg'); return; }
+    if (!r.ok) { handleErr(r, 'slCfMsg'); if (r.error.code === 'DUPLICATE') showWaOwner(payload.whatsapp); return; }
     if (custForm.partner) { partnerCust = r.data; renderPartnerCard(); show('v-ordnew'); }
     else if (custForm.fromOrder) {
       if (custForm.mode === 'create') cust.push(r.data);
