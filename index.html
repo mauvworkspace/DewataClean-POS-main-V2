@@ -57,6 +57,14 @@
   #dcAiFab::after { content:''; position:absolute; inset:-6px; border-radius:50%; border:2px solid rgba(124,107,179,.45); animation:dcfab 2.4s ease-out infinite; pointer-events:none; }
   @keyframes dcfab { 0% { transform:scale(.9); opacity:.9; } 100% { transform:scale(1.35); opacity:0; } }
   @media (prefers-reduced-motion:reduce) { #dcAiFab::after { animation:none; } }
+  #dcNoteFab { position:fixed; right:23px; bottom:20px; z-index:40; width:48px; height:48px; margin:0; padding:0; border-radius:50%; border:1.5px solid #e8c65c; background:#fbdc8a; font-size:22px; line-height:1; box-shadow:0 6px 16px rgba(59,47,99,.28); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  #dcNoteFab.up { bottom:92px; }
+  #dcNoteFab.isi::before { content:''; position:absolute; top:2px; right:2px; width:11px; height:11px; border-radius:50%; background:#c0392b; border:2px solid #fff; }
+  #dcNotePad { position:fixed; right:14px; bottom:20px; z-index:60; width:min(340px, calc(100vw - 28px)); background:#fff6cf; border:1.5px solid #e8c65c; border-radius:16px; box-shadow:0 14px 40px rgba(59,47,99,.35); padding:12px; box-sizing:border-box; }
+  #dcNotePad .nh { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:800; color:#3b2f63; margin-bottom:8px; }
+  #dcNotePad textarea { width:100%; box-sizing:border-box; height:min(240px, 36vh); resize:vertical; border:1px solid #e8c65c; border-radius:10px; background:#fffdf2; padding:10px; font:inherit; font-size:16px; color:#2b2740; margin:0; }
+  #dcNotePad button { width:auto; margin:0; padding:6px 12px; font-size:13px; border-radius:9px; }
+  #dcNotePad .nf { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:#7a6a2e; }
   .rolebadge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.08em; padding:2px 10px; border-radius:99px; margin-bottom:3px; background:var(--brand3); color:var(--brand); }
   .rolebadge.owner { background:#3b2f63; color:#fff; } .rolebadge.admin { background:#fbdc8a; color:#5a4300; } .rolebadge.cs { background:#DDF3E6; color:var(--ok); } .rolebadge.kurir { background:#FFE3D1; color:#a8460f; }
   .brand p { margin:2px 0 0; color:var(--muted); font-size:14px; }
@@ -154,6 +162,12 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
 </script>
 </head>
 <body>
+<button id="dcNoteFab" type="button" class="hidden" title="Catatan pribadi" aria-label="Catatan pribadi">📝</button>
+<div id="dcNotePad" class="hidden" role="dialog" aria-label="Catatan pribadi">
+  <div class="nh"><span>📝 Catatan saya</span><button id="dcNoteClose" type="button">Tutup</button></div>
+  <textarea id="dcNoteText" maxlength="20000" placeholder="Tulis catatan di sini. Hanya akun ini yang melihatnya."></textarea>
+  <div class="nf"><span id="dcNoteStat"></span><button id="dcNoteClear" type="button">Hapus isi</button></div>
+</div>
 <button id="dcAiFab" type="button" class="hidden" title="Isi pesanan dengan AI (Owner/Admin)" aria-label="Asisten AI">✨</button>
 <div class="wrap" id="dcWrap">
   <div class="topbar empty"><button id="dcBack" class="back hidden" type="button">&#8249; Kembali</button></div>
@@ -293,6 +307,63 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
     if (on) { var r = u.role; b.className = 'rolebadge ' + r; var rr0 = (window.DC && window.DC.realRole) ? window.DC.realRole() : r; if (rr0 === 'developer' || rr0 === 'manager') { b.textContent = rr0.toUpperCase(); return; } b.textContent = r === 'owner' ? 'OWNER' : r === 'admin' ? 'ADMIN' : r === 'cs' ? 'CS' : r === 'kurir' ? 'KURIR' : String(r).toUpperCase(); }
   }
   document.getElementById('dcAiFab').onclick = function () { if (window.DC_AI) window.DC_AI(); };
+
+  // Catatan tempel pribadi per akun: tersimpan di server, hanya hilang kalau dihapus sendiri.
+  var note = { uid: null, loaded: false, saved: '', timer: null, busy: null };
+  function noteStat(t) { $('dcNoteStat').textContent = t; }
+  function noteDot() { $('dcNoteFab').classList.toggle('isi', !!$('dcNoteText').value.trim()); }
+  function noteReset(uid) {
+    clearTimeout(note.timer);
+    note = { uid: uid, loaded: false, saved: '', timer: null, busy: null };
+    $('dcNoteText').value = ''; $('dcNoteText').disabled = true; noteStat(''); noteDot();
+    $('dcNotePad').classList.add('hidden');
+  }
+  function noteLoad() {
+    var mine = note;
+    if (mine.loaded && $('dcNoteText').value !== mine.saved) return noteSave();   // ada ketikan belum tersimpan: jangan ditimpa
+    noteStat('Memuat...');
+    return call('note.get', {}, { quiet: true }).then(function (r) {
+      if (mine !== note) return;
+      if (!r.ok) { noteStat('Gagal memuat. Tutup lalu buka lagi.'); return; }
+      if (mine.loaded && $('dcNoteText').value !== mine.saved) return;   // diketik selagi memuat
+      mine.saved = r.data.body || ''; mine.loaded = true;
+      $('dcNoteText').value = mine.saved; $('dcNoteText').disabled = false; noteStat(''); noteDot();
+    });
+  }
+  function noteSave() {
+    var mine = note, v = $('dcNoteText').value;
+    clearTimeout(mine.timer);
+    if (!mine.loaded || !state.token || v === mine.saved) return Promise.resolve();
+    if (mine.busy) return mine.busy.then(noteSave);
+    noteStat('Menyimpan...');
+    mine.busy = call('note.save', { body: v }, { quiet: true }).then(function (r) {
+      mine.busy = null;
+      if (mine !== note) return;
+      if (!r.ok) { noteStat('Belum tersimpan: ' + r.error.message); mine.timer = setTimeout(noteSave, 5000); return; }
+      mine.saved = v;
+      if ($('dcNoteText').value !== v) return noteSave();
+      noteStat('Tersimpan ✓');
+    });
+    return mine.busy;
+  }
+  function noteClose() { $('dcNotePad').classList.add('hidden'); $('dcNoteFab').classList.remove('hidden'); noteSave(); }
+  $('dcNoteFab').onclick = function () { $('dcNotePad').classList.remove('hidden'); $('dcNoteFab').classList.add('hidden'); noteLoad(); };
+  $('dcNoteClose').onclick = noteClose;
+  $('dcNoteText').oninput = function () { noteDot(); noteStat(''); clearTimeout(note.timer); note.timer = setTimeout(noteSave, 800); };
+  $('dcNoteClear').onclick = function () {
+    if (!note.loaded || !$('dcNoteText').value) return;
+    if (!window.confirm('Hapus semua isi catatan?')) return;
+    $('dcNoteText').value = ''; noteDot(); noteSave();
+  };
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') noteSave(); });
+  function noteShow(id) {
+    var u = state.user, on = !!(u && state.token && ['loading', 'v-login', 'v-change'].indexOf(id) < 0);
+    var uid = on ? (u.userId || u.user_id || u.username) : null;
+    if (!on) { if (id !== 'loading' && note.uid !== null) noteReset(null); $('dcNoteFab').classList.add('hidden'); return; }
+    if (note.uid !== uid) { noteReset(uid); noteLoad(); }
+    $('dcNoteFab').classList.toggle('up', !$('dcAiFab').classList.contains('hidden'));
+    $('dcNoteFab').classList.toggle('hidden', !$('dcNotePad').classList.contains('hidden'));
+  }
   var WIDE_VIEWS = window.WIDE_VIEWS = ['v-ord', 'v-orddetail', 'v-cust', 'v-users', 'v-pkg', 'v-log', 'v-reqs', 'v-dsp'];
   function show(id) {
     paintRole();
@@ -300,6 +371,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
     if (id === 'v-orddetail') $('v-ord').classList.remove('hidden');   // daftar tetap terlihat di belakang popup detail
     $('dcWrap').classList.toggle('wide', WIDE_VIEWS.indexOf(id) >= 0);
     $('dcAiFab').classList.toggle('hidden', !(state.user && (state.user.role === 'owner' || state.user.role === 'admin') && ['loading', 'v-login', 'v-change', 'v-ai'].indexOf(id) < 0));
+    noteShow(id);
     updateBack(id);
     $('clk').classList.toggle('hidden', id === 'v-login' || id === 'loading');
     if (id === 'v-login') { var lb = $('loginBuild'); if (lb) lb.textContent = 'V2 · build ' + (window.DC_BUILD_ID || (typeof CLIENT_BUILD !== 'undefined' ? CLIENT_BUILD : '?')); }
@@ -522,6 +594,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
 
   $('btnLogout').onclick = async function () {
     busy(this, true);
+    await noteSave();
     await call('auth.logout');
     busy(this, false);
     goLogin('');
@@ -778,7 +851,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261223-91';
+  var CLIENT_BUILD = '20261223-92';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -828,8 +901,8 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PkView', 'NavView', 'ThemeView', 'ShellView'];
-  var V = window.DC_BUILD || '20261223-91';
-  window.DC_BUILD_ID = '20261223-91';
+  var V = window.DC_BUILD || '20261223-92';
+  window.DC_BUILD_ID = '20261223-92';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
