@@ -1,17 +1,17 @@
 <style id="dcDevCss">
-#dcDevOv{position:fixed;inset:0;background:#F6F4FB;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcDevOv{position:fixed;inset:0;background:#f6f4fb;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
 #dcDevOv.on{display:block}
 #dcDev{max-width:760px;margin:0 auto;padding:14px 14px 80px}
-#dcDev .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#F6F4FB;padding:8px 0;z-index:2}
+#dcDev .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f4fb;padding:8px 0;z-index:2}
 #dcDev .hd h2{margin:0;font-size:18px;flex:1;min-width:0}
 #dcDev .hd button{width:auto!important;flex:0 0 auto;margin:0;border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px rgba(30,22,60,.15)}
 #dcDev .note{background:#FFF4D6;border:1.5px solid #F0D58A;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;margin:6px 0 10px;color:#5a4710}
 #dcDev input.q{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #ddd8ec;border-radius:12px;font-size:15px;margin-bottom:6px}
-#dcDev h3{margin:18px 0 6px;font-size:15px;color:#4b3b8f}
+#dcDev h3{margin:18px 0 6px;font-size:15px;color:#503b8f}
 #dcDev .it{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:12px;margin-top:8px}
 #dcDev .it .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #dcDev .it .t b{font-size:15px}
-#dcDev .it code{font-size:11px;color:#7a7596;background:#F3F0FA;border-radius:6px;padding:1px 6px}
+#dcDev .it code{font-size:11px;color:#7a7596;background:#f3f0fa;border-radius:6px;padding:1px 6px}
 #dcDev .chip{font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px}
 #dcDev .chip.low{background:#DDF3E6;color:#17683f}
 #dcDev .chip.mid{background:#FFF0CC;color:#8a5a00}
@@ -22,17 +22,17 @@
 #dcDev .ctl input,#dcDev .ctl select{padding:10px;border:1.5px solid #ddd8ec;border-radius:10px;font-size:15px;min-width:110px;max-width:100%}
 #dcDev .tg{width:auto!important;margin:0;box-shadow:none!important;border:0;border-radius:20px;padding:9px 18px;font-weight:800;font-size:14px;background:#e4e0ef;color:#5b5675}
 #dcDev .tg.on{background:#2E9E62;color:#fff}
-#dcDev .sv{width:auto!important;margin:0;box-shadow:none!important;border:0;border-radius:10px;padding:10px 16px;font-weight:800;background:#6B4FD8;color:#fff;display:none}
+#dcDev .sv{width:auto!important;margin:0;box-shadow:none!important;border:0;border-radius:10px;padding:10px 16px;font-weight:800;background:#6b4fd8;color:#fff;display:none}
 #dcDev .sv.arm{background:#C0392B}
 #dcDev .it.dirty .sv{display:inline-block}
 #dcDev .df{font-size:12px;color:#7a7596}
-#dcDev .df a{color:#6B4FD8;text-decoration:underline;cursor:pointer;margin-left:6px}
+#dcDev .df a{color:#6b4fd8;text-decoration:underline;cursor:pointer;margin-left:6px}
 #dcDev .ms{font-size:13px;min-height:18px;margin-top:6px}
 #dcDev .ms.er{color:#a52a24}
 #dcDev .ms.ok{color:#17683f}
 #dcDev .box{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:12px;margin-top:8px;font-size:13px;line-height:1.6}
-#dcDev .box button{width:auto!important;box-shadow:none!important;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#EFEBFA;margin:4px 6px 0 0}
-#dcDev .rc div{padding:3px 0;border-bottom:1px dashed #e6e1f3;color:#4a4566}
+#dcDev .box button{width:auto!important;box-shadow:none!important;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#efebfa;margin:4px 6px 0 0}
+#dcDev .rc div{padding:3px 0;border-bottom:1px dashed #e6e1f3;color:#4d4566}
 </style>
 <script>
 dcModule('DevView', function () {
@@ -85,7 +85,7 @@ dcModule('DevView', function () {
   }
   function paint() {
     var keep = ov.scrollTop; root.innerHTML = '';
-    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '🧰 Developer Options')); var cb = mk('button', '', 'Tutup'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '🧰 Developer Options')); var cb = mk('button', '', '‹ Kembali'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
     root.appendChild(mk('div', 'note', 'Khusus Owner. Mengubah nilai di sini langsung berlaku di seluruh aplikasi. Semua perubahan tercatat di Log Aktivitas. Bila ragu, jangan ubah — tiap setting punya tombol "kembalikan bawaan".'));
     var s = mk('input', 'q'); s.placeholder = '🔎 Cari setting (mis. telat, wajah, kurir)…'; s.value = q; root.appendChild(s);
     var list = mk('div'); root.appendChild(list);
@@ -103,7 +103,7 @@ dcModule('DevView', function () {
     b.appendChild(mk('div', '', 'Versi aplikasi: ' + (window.DC_BUILD_ID || '-')));
     b.appendChild(mk('div', '', 'Akun aktif: ' + i.users + ' · Catatan audit: ' + i.audit_total));
     b.appendChild(mk('div', '', 'Awalan nomor nota: ' + i.order_prefix + ' (hanya baca — jangan diubah sembarangan)'));
-    b.appendChild(mk('div', '', 'Absensi dihitung mulai: ' + (i.att_started || '-') + ' · Bot Telegram: ' + (i.tg_bot ? '@' + i.tg_bot : '-')));
+    b.appendChild(mk('div', '', 'Absensi dihitung mulai: ' + (i.att_started || '-')));
     b.appendChild(mk('div', '', 'Waktu server: ' + i.server_time));
     root.appendChild(b);
     root.appendChild(mk('h3', '', 'Alat'));

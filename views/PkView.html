@@ -1,0 +1,352 @@
+<style id="dcPkCss">
+#dcPkOv{position:fixed;inset:0;top:0;background:#f6f4fb;z-index:95;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcPkOv.on{display:block}
+#dcPk{max-width:900px;margin:0 auto;padding:14px 14px 90px}
+#dcPk button{width:auto;margin:0;box-shadow:none;font-family:inherit}
+#dcPk .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f4fb;padding:8px 0;z-index:3}
+#dcPk .hd h2{margin:0;font-size:19px;flex:1;min-width:0}
+#dcPk .hd button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px rgba(30,22,60,.15)}
+#dcPk .sub{font-size:13px;color:#7a7596;line-height:1.5;margin:0 0 8px}
+#dcPk .card{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:14px;margin-top:12px}
+#dcPk .card h3{margin:0 0 8px;font-size:16px;color:#3b2f63;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#dcPk .card h3 small{font-size:12.5px;font-weight:600;color:#7a7596}
+#dcPk .al{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:12px;font-size:13.5px;line-height:1.45;margin-top:6px}
+#dcPk .al.warn{background:#FFF4D6;color:#5a4710;border:1.5px solid #F0D58A}
+#dcPk .al.info{background:#edeaf6;color:#3b2f5f}
+#dcPk .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+#dcPk .kp div{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:12px}
+#dcPk .kp small{display:block;font-size:12.5px;color:#7a7596}
+#dcPk .kp b{display:block;font-size:18px;margin-top:2px;word-break:break-word}
+#dcPk .kp .in b{color:#17683f}#dcPk .kp .ex b{color:#a52a24}#dcPk .kp .nt b.neg{color:#a52a24}
+#dcPk .lab{font-size:12.5px;font-weight:700;color:#5b5675;margin:14px 0 0}
+#dcPk .br{border:1.5px solid #e6e1f3;border-radius:14px;padding:11px 12px;margin-top:8px;background:#fcfbfe}
+#dcPk .br.off{opacity:.62}
+#dcPk .br .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#dcPk .br .t b{font-size:15px}
+#dcPk .chip{font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px;background:#e4e0ef;color:#5b5675}
+#dcPk .chip.on{background:#DDF3E6;color:#17683f}
+#dcPk .chip.warn{background:#FFF0CC;color:#8a5a00}
+#dcPk .br .m{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px 12px;font-size:13px;color:#4d4566;margin-top:8px}
+#dcPk .br .m span b{color:#3b2f63}
+#dcPk .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+#dcPk .acts button,#dcPk .sm{border:0;border-radius:10px;padding:9px 13px;font-weight:700;font-size:13.5px;background:#efebfa;color:#3b2f63}
+#dcPk .pri{border:0;border-radius:12px;padding:12px 18px;font-weight:800;font-size:14.5px;background:#3b2f63;color:#fff}
+#dcPk .pri:disabled{opacity:.6}
+#dcPk .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#dcPk .tiles button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:0;border-radius:16px;padding:13px;background:#fff;border:1.5px solid #e6e1f3;font-weight:800;font-size:14.5px;color:#3b2f63;text-align:left;min-height:78px}
+#dcPk .tiles button i{font-style:normal;font-size:22px}
+#dcPk .tiles button:active{background:#e8e3f5}
+#dcPk .chips{display:flex;gap:6px;flex-wrap:wrap}
+#dcPk .chips span{background:#f3f0fa;border-radius:20px;padding:6px 12px;font-size:13px;color:#4d4566}
+#dcPk .chips span b{color:#3b2f63}
+#dcPk .ev{display:flex;gap:10px;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dashed #ece8f6;color:#4d4566}
+#dcPk .ev:last-child{border-bottom:0}
+#dcPk .ev i{font-style:normal;color:#7a7596;white-space:nowrap;font-size:12px}
+#dcPk .chart{margin:6px 0 2px}#dcPk svg.trend{width:100%;height:auto;display:block}#dcPk svg.trend rect{fill:#ac9fd3}#dcPk svg.trend rect.td{fill:#3b2f63}#dcPk svg.trend text{font-size:9px;fill:#7a7596}#dcPk svg.trend line{stroke:#e6e3ef}
+#dcPk .tsum{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#5b5675;margin-top:4px}#dcPk .tsum b{color:#241d40;margin-left:4px}
+#dcPk .bkl{margin:8px 0}#dcPk .bk{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eeedf3}#dcPk .bk:first-child{border-top:0}
+#dcPk .bk .bi{flex:1;min-width:0}#dcPk .bk .bi b{display:block;font-size:14px}#dcPk .bk .bi small{display:block;font-size:12px;color:#7a7596}
+#dcPk .bk button{margin:0;white-space:nowrap}
+#dcPk .bka{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#dcPk .bka button{margin:0;width:100%}#dcPk .bka button.pri{grid-column:1/-1;background:var(--pri,#3b2f63);color:#fff}
+@media (max-width:420px){#dcPk .bk{flex-wrap:wrap}#dcPk .bk .bi{flex-basis:100%}}
+#dcPk .pg{height:8px;border-radius:6px;background:#ece8f6;margin:10px 0 4px;overflow:hidden}
+#dcPk .pg i{display:block;height:100%;background:#7b6bb0;width:0;transition:width .2s}
+#dcPk .ms{font-size:13px;min-height:18px;margin-top:6px;color:#4d4566}
+#dcPk .ms.er{color:#a52a24}#dcPk .ms.ok{color:#17683f}
+#dcPk .mut{font-size:12.5px;color:#7a7596;line-height:1.5;margin:6px 0 0}
+#dcPk .hd .rf{width:42px;height:42px;padding:0;font-size:18px}
+#dcPk .sub2{font-size:13px;color:#6b6880;margin:-2px 0 6px}
+#dcPk .albar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
+#dcPk .albar button{border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13.5px;background:#edeaf6;color:#3b2f5f}
+#dcPk .albar button.warn{background:#FFF0C7;color:#6b4e00}
+#dcPkBub{position:fixed;z-index:330;left:50%;top:120px;transform:translateX(-50%);width:min(420px,92vw);background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(30,24,50,.35);padding:14px;display:none}
+#dcPkBub.on{display:block}
+#dcPkBubOv{position:fixed;inset:0;background:rgba(30,24,50,.3);z-index:329;display:none}#dcPkBubOv.on{display:block}
+#dcPkBub h4{margin:0 0 8px;font-size:16px;color:#3b2f63}
+#dcPkBub .it{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;margin-top:6px;font-size:14px;line-height:1.4;background:#f6f4fb;color:#3b2f5f}
+#dcPkBub .it.warn{background:#FFF6DD;color:#5a4710}
+#dcPkBub .it span{flex:1}
+#dcPkBub .it button{border:0;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px;background:#fff;color:#3b2f63;width:auto;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#dcPkBub .x{display:block;width:100%;margin:12px 0 0;border:0;border-radius:12px;padding:11px;font-weight:700;background:#f0eef6;color:#3b2f63;box-shadow:none}
+#dcPk .seg{display:inline-flex;background:#e9e6f2;border-radius:12px;padding:3px;gap:3px;margin-left:auto}
+#dcPk .seg button{border:0;border-radius:9px;padding:6px 12px;font-size:13px;font-weight:700;background:transparent;color:#5b5675}
+#dcPk .seg button.on{background:#fff;color:#3b2f63;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#dcPk .kp4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+@media(min-width:720px){#dcPk .kp4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#dcPk .kp4 div{background:#f8f7fb;border-radius:14px;padding:11px 12px}
+#dcPk .kp4 small{display:block;font-size:12px;color:#6b6880}
+#dcPk .kp4 b{display:block;font-size:17px;margin-top:3px;color:#3b2f63;word-break:break-word}
+#dcPk .kp4 .in b{color:#17683f}#dcPk .kp4 .ex b{color:#a52a24}
+#dcPk .br2{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0eef5}
+#dcPk .br2:first-of-type{border-top:0}
+#dcPk .br2.off{opacity:.55}
+#dcPk .br2 .nm{flex:1;min-width:0}
+#dcPk .br2 .nm b{display:block;font-size:15px;color:#3b2f63}
+#dcPk .br2 .nm small{display:block;font-size:12.5px;color:#6b6880;margin-top:2px}
+#dcPk .br2 .dot{width:10px;height:10px;border-radius:50%;background:#d2cfdc;flex:none}
+#dcPk .br2 .dot.on{background:#2fb36b}
+#dcPk .br2 button{border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;background:#efebfa;color:#3b2f63;flex:none}
+</style>
+<script>
+dcModule('PkView', function () {
+  var DC = window.DC = window.DC || {};
+  var ov = mk('div'); ov.id = 'dcPkOv'; var root = mk('div'); root.id = 'dcPk'; ov.appendChild(root); document.body.appendChild(ov);
+  var P = { d: null, loading: false, bkMsg: '', bkOk: true, bkBusy: false, bkPct: 0, bkTxt: '', tr: 'income' };
+  function rr() { return DC.realRole ? DC.realRole() : (state.user && state.user.role); }
+  function rp(n) { n = Number(n || 0); return (n < 0 ? '-' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
+  function nf(n) { return Number(n || 0).toLocaleString('id-ID'); }
+  function tzo() { return (window.DC_TZO || 480) * 60000; }
+  function stamp(iso) { try { var d = new Date(new Date(iso).getTime() + tzo()), p = function (x) { return String(x).padStart(2, '0'); }; return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); } catch (e) { return ''; } }
+  function dlong(s) { try { return new Date(s + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return s; } }
+  function close() { ov.classList.remove('on'); if (DC.scopePaint) DC.scopePaint(); }
+  function place() {
+    try { var yy = 0; ['.topbar', '.brand', '#dcHam'].forEach(function (q) { var e = document.querySelector(q); if (e && e.getBoundingClientRect().height) yy = Math.max(yy, Math.round(e.getBoundingClientRect().bottom)); }); ov.style.top = (yy + 4) + 'px'; } catch (e) {}
+  }
+  window.addEventListener('resize', function () { if (ov.classList.contains('on')) place(); });
+  function go(fn) { return function () { close(); try { fn(); } catch (e) {} }; }
+  var ACT = { 'order.create': 'Pesanan dibuat', 'order.delete': 'Pesanan dihapus', 'order.restore': 'Pesanan dipulihkan', 'order.cancel': 'Pesanan dibatalkan', 'order.moveBranch': 'Pesanan dipindah cabang', 'order.purge': 'Pesanan dihapus permanen',
+    'customer.create': 'Pelanggan baru', 'customer.delete': 'Pelanggan dihapus', 'user.create': 'Akun dibuat', 'user.update': 'Akun diubah', 'branch.save': 'Cabang disimpan', 'sys.save': 'Setelan sistem', 'dev.backup': 'Backup diunduh',
+    'expense.save': 'Pengeluaran dicatat', 'expense.delete': 'Pengeluaran dihapus' };
+  function actName(a) { return ACT[a] || String(a || '').replace(/[._]/g, ' '); }
+
+  async function load(quiet) {
+    if (P.loading) return; P.loading = true;
+    try {
+      var r = await call('dev.overview', { _scope: 'ALL' }, { quiet: !!quiet });
+      if (!r.ok) {
+        if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return; }
+        root.innerHTML = ''; root.appendChild(mk('p', '', (r.error && r.error.message) || 'Gagal memuat Pusat Kontrol.'));
+        var b = mk('button', 'sm', 'Coba lagi'); b.type = 'button'; b.onclick = function () { load(false); }; root.appendChild(b); return;
+      }
+      P.d = r.data;
+    } finally { P.loading = false; }
+    paint();
+  }
+
+  function kp(cls, label, val) { var c = mk('div', cls); c.appendChild(mk('small', '', label)); c.appendChild(mk('b', Number(val) < 0 && cls === 'nt' ? 'neg' : '', val)); return c; }
+  function sec(title, small) { var c = mk('div', 'card'), h = mk('h3', '', title); if (small) h.appendChild(mk('small', '', small)); c.appendChild(h); return c; }
+  function btn(cls, txt, fn) { var b = mk('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; }
+
+  P.per = P.per || 'today';
+  var bub = mk('div'), bubOv = mk('div'); bub.id = 'dcPkBub'; bubOv.id = 'dcPkBubOv'; document.body.appendChild(bubOv); document.body.appendChild(bub);
+  function bubClose() { bub.classList.remove('on'); bubOv.classList.remove('on'); }
+  bubOv.onclick = bubClose;
+  function alertAct(a) {
+    var t = String(a.text || '');
+    if (/backup/i.test(t)) return ['Unduh', function () { bubClose(); backup(); }];
+    if (/Setoran kurir/i.test(t)) return ['Buka', function () { bubClose(); close(); if (DC.openDispatch) DC.openDispatch(); }];
+    if (/belum lunas/i.test(t)) return ['Lihat', function () { bubClose(); close(); DC.scopePick('ALL', function () { DC.openOrders(); }); }];
+    if (/Batas cabang/i.test(t)) return ['Atur', function () { bubClose(); close(); DC.openBranch(); }];
+    return null;
+  }
+  function openAlerts() {
+    var al = (P.d && P.d.alerts) || []; bub.textContent = '';
+    bub.appendChild(mk('h4', '', '🔔 Perlu perhatian'));
+    al.forEach(function (a) { var r = mk('div', 'it ' + a.level); r.appendChild(mk('span', '', (a.level === 'warn' ? '⚠️ ' : 'ℹ️ ') + a.text)); var x = alertAct(a); if (x) { var b = mk('button', '', x[0]); b.type = 'button'; b.onclick = x[1]; r.appendChild(b); } bub.appendChild(r); });
+    var c = mk('button', 'x', 'Tutup'); c.type = 'button'; c.onclick = bubClose; bub.appendChild(c);
+    bub.classList.add('on'); bubOv.classList.add('on');
+  }
+  function paint() {
+    var d = P.d, keep = ov.scrollTop; root.innerHTML = '';
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '🧰 Pusat Kontrol'));
+    var rf = btn('rf', '↻', function () { load(false); }); rf.title = 'Segarkan'; rf.setAttribute('aria-label', 'Segarkan'); hd.appendChild(rf); root.appendChild(hd);
+    root.appendChild(mk('p', 'sub2', dlong(d.today) + ' · semua cabang'));
+
+    var al = d.alerts || [], nw = al.filter(function (a) { return a.level === 'warn'; }).length, ni = al.length - nw;
+    if (al.length) {
+      var ab = mk('div', 'albar');
+      var b1 = btn(nw ? 'warn' : '', '', openAlerts); if (nw) b1.appendChild(mk('span', '', '⚠️ ' + nw + ' perlu perhatian')); if (nw && ni) b1.appendChild(mk('span', 'dv', ' · ')); if (ni) b1.appendChild(mk('span', '', 'ℹ️ ' + ni + ' info')); ab.appendChild(b1);
+      root.appendChild(ab);
+    }
+
+    var ft = d.fin_today, fm = d.fin_month, sm = sec('Ringkasan');
+    var seg = mk('div', 'seg'); [['today', 'Hari ini'], ['month', 'Bulan ini']].forEach(function (x) { var b = btn(P.per === x[0] ? 'on' : '', x[1], function () { P.per = x[0]; paint(); }); seg.appendChild(b); });
+    sm.querySelector('h3').appendChild(seg);
+    var k = mk('div', 'kp4');
+    function kv(cls, l, v) { var c = mk('div', cls); c.appendChild(mk('small', '', l)); c.appendChild(mk('b', '', v)); k.appendChild(c); }
+    if (P.per === 'today') { kv('in', 'Pemasukan', rp(ft.income)); kv('ex', 'Pengeluaran', rp(ft.expense)); kv('', 'Pesanan baru', nf(ft.orders_new)); kv('', 'Belum lunas', nf(ft.unpaid_count) + ' · ' + rp(ft.unpaid_total)); }
+    else { kv('in', 'Pemasukan', rp(fm.income)); kv('ex', 'Pengeluaran', rp(fm.expense)); kv(Number(fm.net) < 0 ? 'ex' : 'in', 'Laba', rp(fm.net)); kv('', 'Pesanan baru', nf(fm.orders_new)); }
+    sm.appendChild(k); root.appendChild(sm);
+
+    // cabang
+    var L = d.limit, c = sec('Cabang', L.active + ' aktif' + (L.max > 0 ? ' / batas ' + L.max : '') + ' · ' + L.total + ' terdaftar');
+    d.branches.forEach(function (b) {
+      var r = mk('div', 'br2' + (b.active ? '' : ' off'));
+      r.appendChild(mk('span', 'dot' + (b.active ? ' on' : '')));
+      var nm = mk('div', 'nm'); nm.appendChild(mk('b', '', b.name));
+      nm.appendChild(mk('small', '', b.active ? (nf(b.orders_today) + ' pesanan hari ini · ' + nf(b.open_orders) + ' berjalan · ' + rp(b.income_month) + ' bulan ini' + (b.dispatch ? ' · Dispatch ON' : '')) : 'Nonaktif'));
+      r.appendChild(nm);
+      if (b.active) r.appendChild(btn('', 'Buka', go(function () { DC.scopePick(b.branch_id, function () { DC.openOrders(); }); })));
+      c.appendChild(r);
+    });
+    var ca = mk('div', 'acts'); ca.appendChild(btn('', 'Kelola cabang', go(function () { DC.openBranch(); }))); c.appendChild(ca);
+    root.appendChild(c);
+
+    // pintasan
+    var s = sec('Pintasan'), tl = mk('div', 'tiles');
+    [['🧺', 'Pesanan', function () { DC.scopePick('ALL', function () { DC.openOrders(); }); }],
+     ['💹', 'Keuangan', function () { DC.scopePick('ALL', function () { DC.openKeuangan(); }); }],
+     ['🏢', 'Cabang', function () { DC.openBranch(); }],
+     ['🛡️', 'Pengguna', function () { $('btnUsers').click(); }],
+     ['⚙️', 'Pengaturan', function () { $('setMsg').textContent = ''; show('v-set'); }],
+     ['🔧', 'Developer Options', function () { DC.openDev(); }],
+     ['📜', 'Log aktivitas', async function () { await DC.openOrders(); var b = $('btnOdLog'); if (b) b.click(); }],
+     ['💰', 'Gaji', function () { DC.openGaji(); }],
+     ['📣', 'Kampanye', function () { DC.openCamp(); }]].forEach(function (x) {
+      if (x[1] === 'Developer Options' && !DC.openDev) return; if (x[1] === 'Gaji' && !DC.openGaji) return; if (x[1] === 'Kampanye' && !DC.openCamp) return;
+      var b = mk('button'); b.type = 'button'; b.appendChild(mk('i', '', x[0])); b.appendChild(document.createTextNode(x[1])); b.onclick = go(x[2]); tl.appendChild(b); });
+    s.appendChild(tl); root.appendChild(s);
+
+    // pengguna
+    var u = sec('Pengguna aktif'), ch = mk('div', 'chips');
+    [['owner', 'Owner'], ['manager', 'Manager'], ['admin', 'Admin/Kasir'], ['kurir', 'Kurir'], ['developer', 'Developer']].forEach(function (x) {
+      if (!d.users[x[0]]) return; var sp = mk('span', '', x[1] + ' '); sp.appendChild(mk('b', '', d.users[x[0]])); ch.appendChild(sp); });
+    u.appendChild(ch); root.appendChild(u);
+
+    // tren 14 hari
+    var T = d.trend || [];
+    if (T.length) {
+      var tc = sec('Tren 14 hari'), sg = mk('div', 'seg');
+      [['income', 'Pemasukan'], ['orders', 'Pesanan']].forEach(function (x) { sg.appendChild(btn(P.tr === x[0] ? 'on' : '', x[1], function () { P.tr = x[0]; paint(); })); });
+      tc.querySelector('h3').appendChild(sg);
+      var key = P.tr, vals = T.map(function (t) { return Number(t[key] || 0); }), mxv = Math.max.apply(null, vals.concat([1])), sum = vals.reduce(function (a, b) { return a + b; }, 0);
+      var W = 336, H = 120, bw = W / T.length, svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" class="trend" role="img" aria-label="Grafik ' + (key === 'income' ? 'pemasukan' : 'pesanan') + ' 14 hari">';
+      T.forEach(function (t, i) {
+        var v = vals[i], h = v ? Math.max(3, Math.round(v / mxv * (H - 14))) : 0, x = i * bw + bw * .18, last = i === T.length - 1;
+        svg += '<rect x="' + x.toFixed(1) + '" y="' + (H - h) + '" width="' + (bw * .64).toFixed(1) + '" height="' + h + '" rx="3" class="' + (last ? 'td' : '') + '"><title>' + t.date.slice(8) + '/' + t.date.slice(5, 7) + ': ' + (key === 'income' ? rp(v) : nf(v) + ' pesanan') + '</title></rect>';
+        if (i % 2 === (T.length - 1) % 2) svg += '<text x="' + (i * bw + bw / 2).toFixed(1) + '" y="' + (H + 14) + '" text-anchor="middle">' + Number(t.date.slice(8)) + '</text>';
+      });
+      svg += '<line x1="0" x2="' + W + '" y1="' + H + '" y2="' + H + '"/></svg>';
+      var ch2 = mk('div', 'chart'); ch2.innerHTML = svg; tc.appendChild(ch2);
+      var fs = mk('div', 'tsum');
+      fs.appendChild(mk('span', '', 'Total ')); fs.lastChild.appendChild(mk('b', '', key === 'income' ? rp(sum) : nf(sum)));
+      fs.appendChild(mk('span', '', 'Rata-rata/hari ')); fs.lastChild.appendChild(mk('b', '', key === 'income' ? rp(Math.round(sum / T.length)) : (sum / T.length).toLocaleString('id-ID', { maximumFractionDigits: 1 })));
+      tc.appendChild(fs); root.appendChild(tc);
+    }
+
+    // backup
+    var B = d.backup, SB = d.server_backup || { items: [] };
+    var bc = sec('Backup data', SB.auto ? 'otomatis tiap malam · simpan ' + SB.keep + ' terakhir' : 'otomatis: OFF');
+    bc.appendChild(mk('p', 'sub', 'Server menyimpan salinan data tiap malam. Anda juga bisa membuat salinan sekarang, mengunduhnya, atau memulihkan data yang terhapus. Memulihkan hanya MENAMBAH data yang hilang, tidak menimpa data yang ada.'));
+    var bl = mk('div', 'bkl');
+    if (!SB.items.length) bl.appendChild(mk('p', 'mut', 'Belum ada backup di server.'));
+    SB.items.forEach(function (b) {
+      var r = mk('div', 'bk'), info = mk('div', 'bi');
+      info.appendChild(mk('b', '', stamp(b.created_at)));
+      info.appendChild(mk('small', '', (b.kind === 'manual' ? 'Manual · ' + b.by_name : 'Otomatis') + ' · ' + nf(b.rows) + ' baris · ' + sz(b.size)));
+      r.appendChild(info);
+      r.appendChild(btn('sm', '⬇ Unduh', function () { srvGet(b); }));
+      r.appendChild(btn('sm', '♻️ Pulihkan', function () { restore({ backup_id: b.backup_id }, 'backup ' + stamp(b.created_at)); }));
+      bl.appendChild(r);
+    });
+    bc.appendChild(bl);
+    var ba = mk('div', 'bka');
+    var bn = btn('pri', P.bkBusy ? 'Sedang memproses…' : '💾 Backup sekarang', function () { srvNow(); }); bn.disabled = P.bkBusy; ba.appendChild(bn);
+    var bb = btn('', '⬇ Unduh semua data (lengkap)', function () { backup(); }); bb.disabled = P.bkBusy; ba.appendChild(bb);
+    var fl = mk('input'); fl.type = 'file'; fl.accept = '.json,application/json'; fl.style.display = 'none'; fl.onchange = function () { fromFile(fl); };
+    ba.appendChild(fl); ba.appendChild(btn('', '♻️ Pulihkan dari berkas', function () { fl.click(); }));
+    bc.appendChild(ba);
+    bc.appendChild(mk('p', 'sub', 'Unduh lengkap: ' + B.tables.length + ' tabel' + (B.last_at ? ', terakhir ' + stamp(B.last_at) : '') + '. Tidak ikut: sandi, sesi login, kunci/token, foto bukti dan foto absen. Simpan berkas di tempat aman.'));
+    var pg = mk('div', 'pg'); var pi = mk('i'); pi.style.width = P.bkPct + '%'; pg.appendChild(pi); if (P.bkBusy && P.bkPct) bc.appendChild(pg);
+    var ms = mk('div', 'ms ' + (P.bkMsg ? (P.bkOk ? 'ok' : 'er') : ''), P.bkBusy ? P.bkTxt : P.bkMsg); ms.id = 'pkBkMs'; bc.appendChild(ms);
+    root.appendChild(bc);
+
+    // aktivitas
+    var rc = sec('Aktivitas terakhir');
+    if (!d.recent.length) rc.appendChild(mk('p', 'mut', 'Belum ada aktivitas.'));
+    d.recent.forEach(function (e) { var r = mk('div', 'ev'); r.appendChild(mk('span', '', actName(e.action) + ' · ' + e.by_name + (e.branch ? ' · ' + e.branch : ''))); r.appendChild(mk('i', '', stamp(e.when))); rc.appendChild(r); });
+    var la = mk('div', 'acts'); la.appendChild(btn('', 'Lihat semua log', go(async function () { await DC.openOrders(); var b = $('btnOdLog'); if (b) b.click(); }))); rc.appendChild(la);
+    root.appendChild(rc);
+    var ac = sec('Akun'), aa = mk('div', 'acts');
+    aa.appendChild(btn('', '🔑 Ganti password', go(function () { goChange(false); })));
+    aa.appendChild(btn('', '🚪 Keluar', go(function () { $('btnLogout').click(); }))); ac.appendChild(aa); root.appendChild(ac);
+    ov.scrollTop = keep;
+  }
+
+  function sz(n) { n = Number(n || 0); return n > 1048576 ? (n / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function fname(pre) { var dt = new Date(Date.now() + tzo()), p = function (x) { return String(x).padStart(2, '0'); }; return pre + dt.getUTCFullYear() + p(dt.getUTCMonth() + 1) + p(dt.getUTCDate()) + '-' + p(dt.getUTCHours()) + p(dt.getUTCMinutes()) + '.json'; }
+  async function srvNow() {
+    if (P.bkBusy) return; P.bkBusy = true; P.bkPct = 0; P.bkTxt = 'Membuat backup di server…'; P.bkMsg = ''; paint();
+    var r = await call('dev.srvBackupNow', {}, { quiet: true });
+    P.bkBusy = false; P.bkOk = r.ok; P.bkMsg = r.ok ? '✓ Backup dibuat: ' + nf(r.data.rows) + ' baris (' + sz(r.data.size) + ').' : ((r.error && r.error.message) || 'Backup gagal.');
+    await load(true); paint();
+  }
+  async function srvGet(b) {
+    if (P.bkBusy) return; P.bkBusy = true; P.bkTxt = 'Mengunduh backup…'; P.bkMsg = ''; paint();
+    var r = await call('dev.srvBackupGet', { backup_id: b.backup_id }, { quiet: true });
+    P.bkBusy = false; P.bkOk = r.ok;
+    if (r.ok) { var fn = 'backup-server-' + b.created_at.replace(/[^0-9]/g, '').slice(0, 12) + '.json'; if (DC.downloadBlob) DC.downloadBlob(new Blob([JSON.stringify(r.data.file)], { type: 'application/json' }), fn); P.bkMsg = '✓ Diunduh: ' + fn; }
+    else P.bkMsg = (r.error && r.error.message) || 'Gagal mengunduh.';
+    paint();
+  }
+  function restore(payload, label) {
+    if (!DC.pwPopup) return;
+    DC.pwPopup({ title: '♻️ Pulihkan data', ok: 'Pulihkan',
+      warn: 'Memulihkan dari ' + label + '. Hanya data yang HILANG yang ditambahkan kembali (pesanan, pelanggan, pembayaran, dll). Data yang ada sekarang tidak ditimpa dan tidak dihapus. Akun pengguna tidak ikut dipulihkan.',
+      run: function (pw) { return call('dev.restore', Object.assign({ password: pw }, payload), { quiet: true }); },
+      done: async function (x) {
+        var d = x.data, per = (d.per_table || []).map(function (t) { return t.table + ' ' + nf(t.added); }).join(', '), fl = Object.keys(d.failed || {});
+        P.bkOk = !fl.length; P.bkMsg = (d.added ? '✓ Dipulihkan: ' + nf(d.added) + ' baris ditambahkan (' + per + ').' : '✓ Tidak ada data yang hilang, tidak ada yang ditambahkan.') + (fl.length ? ' Gagal: ' + fl.join(', ') + '.' : '');
+        await load(true); paint();
+      } });
+  }
+  function fromFile(inp) {
+    var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var j; try { j = JSON.parse(rd.result); } catch (e) { P.bkOk = false; P.bkMsg = 'Berkas bukan backup yang valid.'; paint(); return; }
+      if (!j || typeof (j.data || j) !== 'object') { P.bkOk = false; P.bkMsg = 'Berkas bukan backup yang valid.'; paint(); return; }
+      restore({ data: j }, 'berkas ' + f.name);
+    };
+    rd.readAsText(f);
+  }
+  function setBk(pct, txt) { P.bkPct = pct; P.bkTxt = txt; var m = document.getElementById('pkBkMs'); if (m) m.textContent = txt; var i = root.querySelector('.pg i'); if (i) i.style.width = pct + '%'; }
+  async function backup() {
+    if (P.bkBusy) return; P.bkBusy = true; P.bkMsg = ''; P.bkOk = true; setBk(0, 'Menyiapkan…'); paint();
+    var tabs = P.d.backup.tables, out = {}, rows = 0, done = 0;
+    try {
+      for (var i = 0; i < tabs.length; i++) {
+        var name = tabs[i].name, off = 0, all = [];
+        for (var g = 0; g < 400; g++) {
+          var r = await call('dev.backup', { table: name, offset: off }, { quiet: true });
+          if (!r.ok) throw new Error((r.error && r.error.message) || ('Gagal membaca ' + name));
+          all = all.concat(r.data.rows); if (r.data.next == null) break; off = r.data.next;
+        }
+        out[name] = all; rows += all.length; done++;
+        setBk(Math.round(done * 100 / tabs.length), 'Mengunduh ' + done + ' dari ' + tabs.length + ' tabel (' + name + ')…');
+      }
+      var iso = new Date().toISOString(), meta = { app: 'dewata-clean-v2', generated_at: iso, tables: done, rows: rows, note: 'Tanpa sandi, sesi, kunci/token, foto bukti dan foto absen.' };
+      var blob = new Blob([JSON.stringify({ meta: meta, data: out })], { type: 'application/json' });
+      var fn = fname('backup-');
+      if (DC.downloadBlob) DC.downloadBlob(blob, fn);
+      var f = await call('dev.backupDone', { tables: done, rows: rows }, { quiet: true });
+      P.bkOk = true; P.bkMsg = '✓ Selesai: ' + done + ' tabel, ' + nf(rows) + ' baris → ' + fn + (f.ok ? '' : ' (waktu backup gagal dicatat)');
+    } catch (e) { P.bkOk = false; P.bkMsg = 'Backup gagal: ' + (e && e.message ? e.message : e); }
+    P.bkBusy = false; P.bkPct = 0;
+    await load(true); paint();
+  }
+
+  DC.openPk = function () {
+    if (rr() !== 'developer') return;
+    P.bkMsg = ''; if (!P.d) root.innerHTML = '<p>Memuat…</p>';
+    // bilah atas (menu, chip cabang, lonceng) tetap terlihat di atas halaman ini
+    try { if (typeof goHome === 'function') goHome(); } catch (e) {}
+    try { var bk = document.getElementById('dcBack'); if (bk) bk.classList.add('hidden'); var tp = document.querySelector('.topbar'); if (tp) tp.classList.add('empty'); } catch (e) {}
+    try { window.scrollTo(0, 0); } catch (e) {}
+    ov.classList.add('on'); if (DC.scopePaint) DC.scopePaint();
+    place(); setTimeout(place, 400); setTimeout(place, 1200);
+    load(false);
+  };
+  DC.closePk = close;
+  // layar lain (Pesanan, Pelanggan, Pengaturan, Pengguna, Login…) dibuka lewat show(): Pusat Kontrol menyingkir supaya tidak menutupinya
+  if (typeof window.show === 'function' && !window.show.__pk) {
+    var _show = window.show;
+    window.show = function (id) { if (id === 'v-login') P.d = null; if (id !== 'v-home' && id !== 'loading' && ov.classList.contains('on')) close(); return _show.apply(this, arguments); };
+    window.show.__pk = 1;
+  }
+  // halaman pertama Developer setelah login
+  var prevMain = window.DC_MAIN;
+  window.DC_MAIN = function () { if (state.user && rr() === 'developer') { DC.openPk(); return; } if (prevMain) prevMain(); else goHome(); };
+  window.addEventListener('dcscope', function () { if (ov.classList.contains('on')) { place(); if (!P.bkBusy) load(true); } });
+});
+</script>

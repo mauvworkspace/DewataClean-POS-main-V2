@@ -20,7 +20,7 @@ dcModule('AbsenView', function () {
     + '.ab-big.out{background:#3b2f63;color:#fff}.ab-big.brk{background:#fff4dc;color:#8a5a00;border:1px solid #f3c77a}'
     + '.ab-ok{background:#e6f6ee;color:#17683f;border-radius:14px;padding:12px 14px;font-weight:700;margin-top:8px}'
     + '.ab-warn{background:#fff4dc;color:#8a5a00;border-radius:14px;padding:10px 14px;font-size:14px;margin:8px 0}'
-    + '.ab-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0edf6;font-size:14px}.ab-row:last-child{border-bottom:0}'
+    + '.ab-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #efedf6;font-size:14px}.ab-row:last-child{border-bottom:0}'
     + '.ab-row .d{width:86px;flex:none;color:#3b2f63;font-weight:700}.ab-row .t{flex:1;min-width:0;color:#4a4560}'
     + '.ab-tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:#ece9f5;color:#3b2f63;margin-left:4px;vertical-align:middle}'
     + '.ab-tag.red{background:#fde2e0;color:#a52a24}.ab-tag.grn{background:#DDF3E6;color:#17683f}.ab-tag.yel{background:#fff1cc;color:#8a5a00}.ab-tag.gry{background:#eee;color:#666}'
@@ -82,11 +82,11 @@ dcModule('AbsenView', function () {
   ph.onclick = function (e) { if (e.target === ph || e.target.tagName === 'BUTTON') ph.classList.remove('on'); };
 
   // ---------- bantuan umum ----------
-  var TZ = 'Asia/Makassar';
+  var TZ = (window.DC_TZ || 'Asia/Makassar');
   var HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   function role() { return state.user && state.user.role; }
   function jam(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('id-ID', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }); }
-  function tgl(ymd, long) { var d = new Date(ymd + 'T12:00:00+08:00'); return d.toLocaleDateString('id-ID', { timeZone: TZ, weekday: long ? 'long' : 'short', day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined }); }
+  function tgl(ymd, long) { var d = new Date(ymd + 'T12:00:00' + (window.DC_TZOS || '+08:00')); return d.toLocaleDateString('id-ID', { timeZone: TZ, weekday: long ? 'long' : 'short', day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined }); }
   function nowTxt() { return new Date().toLocaleString('id-ID', { timeZone: TZ, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); }
   function dist(a1, o1, a2, o2) { var R = 6371000, r = Math.PI / 180, x = Math.sin((a2 - a1) * r / 2), y = Math.sin((o2 - o1) * r / 2); return 2 * R * Math.asin(Math.sqrt(x * x + Math.cos(a1 * r) * Math.cos(a2 * r) * y * y)); }
   function mTxt(m) { return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m'; }
@@ -96,7 +96,7 @@ dcModule('AbsenView', function () {
     return best;
   }
   function jw(iso) { return iso ? jam(iso) + ' WITA' : ''; }
-  var LBL = { hadir: ['Hadir', '#1f9d62'], telat: ['Telat', '#e0a106'], cuti: ['Cuti', '#7b6bb0'], izin: ['Izin', '#2f7fd1'], sakit: ['Sakit', '#138a8a'], libur: ['Libur', '#b0aec0'], bolos: ['Bolos', '#d9534f'] };
+  var LBL = { hadir: ['Hadir', '#1f9d62'], telat: ['Telat', '#e0a106'], cuti: ['Cuti', '#7b6bb0'], izin: ['Izin', '#2f7fd1'], sakit: ['Sakit', '#39237a'], libur: ['Libur', '#b3aec0'], bolos: ['Bolos', '#d9534f'] };
   var KIND = { cuti: '🌴 Cuti', izin: '📄 Izin', sakit: '🤒 Sakit' };
   var STS = { pending: ['Menunggu', '#fff1cc', '#8a5a00'], approved: ['Disetujui', '#DDF3E6', '#17683f'], rejected: ['Ditolak', '#fde2e0', '#a52a24'], cancelled: ['Dibatalkan', '#eee', '#666'] };
   function stChip(st) { var x = STS[st] || [st, '#eee', '#666'], c = mk('span', 'ab-st2', x[0]); c.style.background = x[1]; c.style.color = x[2]; return c; }
@@ -721,9 +721,9 @@ dcModule('AbsenView', function () {
     hd.appendChild(nm); c.appendChild(hd);
     c.appendChild(mk('span', 'ab-lbl', 'Nama outlet')); var n = mk('input'); n.value = o.name; n.maxLength = 80; c.appendChild(n);
     c.appendChild(mk('span', 'ab-lbl', 'Alamat (opsional)')); var ad = mk('input'); ad.value = o.address || ''; ad.maxLength = 160; c.appendChild(ad);
-    c.appendChild(mk('span', 'ab-lbl', 'Titik lokasi (lintang, bujur)')); var pt = mk('input'); pt.placeholder = '-8.78952, 115.19627'; pt.inputMode = 'decimal';
+    c.appendChild(mk('span', 'ab-lbl', 'Titik lokasi (lintang, bujur)')); var pt = mk('input'); pt.placeholder = '-8.81500, 115.16500'; pt.inputMode = 'decimal';
     pt.value = o.lat != null ? o.lat + ', ' + o.lng : ''; c.appendChild(pt);
-    c.appendChild(mk('span', 'ab-help', 'Cara mudah: berdiri di outlet lalu tekan "📍 Pakai lokasi saya". Atau buka Google Maps, tekan lama titik outlet, salin angka seperti -8.78952, 115.19627, lalu tempel di sini.'));
+    c.appendChild(mk('span', 'ab-help', 'Cara mudah: berdiri di outlet lalu tekan "📍 Pakai lokasi saya". Atau buka Google Maps, tekan lama titik outlet, salin angka seperti -8.81500, 115.16500, lalu tempel di sini.'));
     c.appendChild(mk('span', 'ab-lbl', 'Radius presensi (meter)')); var rd = mk('input'); rd.inputMode = 'numeric'; rd.value = String(o.radius_m || 100); c.appendChild(rd);
     var act = null;
     if (!isNew && !o.is_main) { var ar = mk('label', 'ab-mut'); ar.style.display = 'flex'; ar.style.gap = '8px'; ar.style.marginTop = '8px'; act = mk('input'); act.type = 'checkbox'; act.checked = o.is_active; act.style.width = 'auto'; ar.appendChild(act); ar.appendChild(document.createTextNode('Outlet aktif (bisa dipakai presensi)')); c.appendChild(ar); }
@@ -740,7 +740,7 @@ dcModule('AbsenView', function () {
     gm.onclick = function () { var p = parsePt(pt.value); if (!p) { $('abOMsg').textContent = 'Isi titik lokasi dulu.'; return; } window.open('https://www.google.com/maps?q=' + p.lat + ',' + p.lng, '_blank'); };
     var sv = mk('button', '', isNew ? 'Simpan outlet baru' : 'Simpan'); sv.type = 'button';
     sv.onclick = async function () {
-      var p = parsePt(pt.value); if (!p) { $('abOMsg').textContent = 'Titik lokasi belum benar. Contoh: -8.78952, 115.19627'; return; }
+      var p = parsePt(pt.value); if (!p) { $('abOMsg').textContent = 'Titik lokasi belum benar. Contoh: -8.81500, 115.16500'; return; }
       var ok = await oSend('att.outletSave', { outlet_id: isNew ? '' : o.outlet_id, name: n.value, address: ad.value, lat: String(p.lat), lng: String(p.lng), radius_m: rd.value, is_active: act ? act.checked : true, is_test: tst ? tst.checked : (o.is_test || false) }, sv, 'Outlet tersimpan.');
       if (ok && isNew) { O.newOutlet = false; oPaint(); }
     };
@@ -796,14 +796,9 @@ dcModule('AbsenView', function () {
     lr.appendChild(mk('span', 'ab-mut', 'Rp per jam')); lr.appendChild(li); lr.appendChild(lsv); lc.appendChild(lr); H.appendChild(lc);
     var fc = mk('div', 'ab-card'); fc.id = 'abFace'; H.appendChild(fc); faceCard(fc);
     // ---- notifikasi (hanya Owner) ----
-    var nt = mk('div', 'ab-card'); nt.appendChild(mk('b', '', '🔔 Notifikasi Telegram & lonceng'));
-    nt.appendChild(mk('span', 'ab-help', 'Hanya Owner yang bisa mengubah. Saklar Telegram berlaku untuk semua pesan Telegram (absensi dan dispatch). Hubungkan Telegram masing-masing lewat menu ☰ → Notifikasi Telegram.'));
+    var nt = mk('div', 'ab-card'); nt.appendChild(mk('b', '', '🔔 Notifikasi di aplikasi'));
+    nt.appendChild(mk('span', 'ab-help', 'Hanya Owner yang bisa mengubah. Kabar karyawan dan pesanan tampil di tombol lonceng aplikasi.'));
     H.appendChild(nt);
-    H.appendChild(swRow('Telegram (saklar utama)', d.tg_main ? 'ON: pesan Telegram dikirim sesuai saklar peran di bawah.' : 'OFF: tidak ada pesan Telegram sama sekali (lonceng di aplikasi tetap jalan).', d.tg_main,
-      function () { oSend('att.payCfgSave', { tg_main: !d.tg_main }, null, 'Saklar Telegram tersimpan.'); }));
-    [['tg_kurir', 'Telegram ke Kurir', 'tugas baru, pengingat, keputusan cuti/lembur'], ['tg_admin', 'Telegram ke Admin', 'pengajuan kurir, telat, lembur, pesanan telat'], ['tg_owner', 'Telegram ke Owner', 'semua kabar karyawan dan pesanan telat']].forEach(function (x) {
-      H.appendChild(swRow(x[1], (d[x[0]] ? 'ON: ' : 'OFF: tidak dikirim. Contoh isi: ') + x[2] + '.', d[x[0]], function () { var q = {}; q[x[0]] = !d[x[0]]; oSend('att.payCfgSave', q, null, 'Saklar tersimpan.'); }));
-    });
     H.appendChild(swRow('Lonceng di aplikasi untuk Owner', d.app_owner ? 'ON: Owner melihat semua kabar di tombol lonceng.' : 'OFF: lonceng Owner tidak menerima kabar baru (tidak terganggu).', d.app_owner,
       function () { oSend('att.payCfgSave', { app_owner: !d.app_owner }, null, 'Pengaturan lonceng tersimpan.'); }));
     H.appendChild(mk('div', 'ab-mut', 'Foto selfie disimpan 4 minggu lalu terhapus otomatis; catatan jam masuk/keluar tetap tersimpan.'));

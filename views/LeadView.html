@@ -1,0 +1,189 @@
+<style id="dcLeadCss">
+#dcLdOv{position:fixed;inset:0;background:#f6f4fb;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcLdOv.on{display:block}
+#dcLd{max-width:980px;margin:0 auto;padding:14px 14px 90px}
+#dcLd .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f4fb;padding:8px 0;z-index:3}
+#dcLd .hd h2{margin:0;font-size:18px;flex:1;min-width:0}
+#dcLd button{width:auto;margin:0;box-shadow:none}
+#dcLd .hd button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px rgba(30,22,60,.15)}
+#dcLd .note{background:#EEF3FF;border:1.5px solid #cfdcff;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;margin:6px 0 10px;color:#2d3f73}
+#dcLd .card{background:#fff;border:1.5px solid #e6e1f3;border-radius:16px;padding:14px;margin-top:10px}
+#dcLd .card h3{margin:0 0 4px;font-size:16px;color:#3b2f63}
+#dcLd .sub{font-size:12.5px;color:#7a7596;line-height:1.5;margin:2px 0 8px}
+#dcLd label{display:block;font-weight:700;font-size:13px;margin-top:10px;color:#3b2f63}
+#dcLd input,#dcLd select,#dcLd textarea{padding:10px;border:1.5px solid #ddd8ec;border-radius:10px;font-size:15px;min-width:0;box-sizing:border-box;width:100%;font-family:inherit;background:#fff}
+#dcLd textarea{min-height:64px;resize:vertical}
+#dcLd .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dcLd .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#dcLd .chips button,#dcLd .sv{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#e4e0ef;color:#5b5675}
+#dcLd .chips button.on{background:#3b2f63;color:#fff}
+#dcLd .sv,#dcLd .chips button.sv{background:#6b4fd8;color:#fff}
+#dcLd .msg{font-size:13px;min-height:18px;margin-top:6px}
+#dcLd .msg.er{color:#a52a24}#dcLd .msg.ok{color:#17683f}
+#dcLd .row{padding:10px 0;border-bottom:1px dashed #ece8f6;display:flex;gap:10px;align-items:flex-start}
+#dcLd .row:last-child{border-bottom:0}
+#dcLd .row .tx{flex:1;min-width:0;font-size:14px;line-height:1.45}
+#dcLd .row .tx b{color:#3b2f63}
+#dcLd .row .tx small{display:block;color:#7a7596;font-size:12px}
+#dcLd .pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;margin-left:6px}
+#dcLd .pill.tanya{background:#fff4d6;color:#8a6200}
+#dcLd .pill.jadi_pesanan{background:#dcf5e6;color:#17683f}
+#dcLd .pill.tidak_jadi{background:#f4dcdc;color:#a52a24}
+#dcLd .row button{border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:#e4e0ef;color:#5b5675;font-size:13px}
+#dcLd .tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+#dcLd .tbl th,#dcLd .tbl td{padding:7px 6px;text-align:right;border-bottom:1px dashed #ece8f6;white-space:nowrap}
+#dcLd .tbl th:first-child,#dcLd .tbl td:first-child{text-align:left;white-space:normal}
+#dcLd .tbl th{color:#5b5675;font-size:12px}
+#dcLd .tbl td b{color:#3b2f63}
+#dcLd .tw{overflow-x:auto}
+#dcLd .mut{font-size:12.5px;color:#7a7596;margin-top:6px;line-height:1.5}
+@media (min-width:760px){#dcLd{padding:20px 24px 90px}#dcLd .card{padding:18px}}
+</style>
+<script>
+dcModule('LeadView', function () {
+  var ov = mk('div'); ov.id = 'dcLdOv'; var root = mk('div'); root.id = 'dcLd'; ov.appendChild(root); document.body.appendChild(ov);
+  var ST = { tanya: 'Tanya-tanya', jadi_pesanan: 'Jadi pesanan', tidak_jadi: 'Tidak jadi' };
+  var S = { list: null, rep: null, from: '', to: '', filter: '', form: null, clicks: {}, msg: '', msgOk: true };
+  function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  function num(v) { return Number(String(v == null ? '' : v).replace(/\D/g, '')) || 0; }
+  function close() { ov.classList.remove('on'); }
+  var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function fmt(iso) {  // waktu Bali (WITA = UTC+8)
+    var d = new Date(iso); if (isNaN(d)) return ''; d = new Date(d.getTime() + (window.DC_TZO || 480) * 60000);
+    return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + String(d.getUTCHours()).padStart(2, '0') + '.' + String(d.getUTCMinutes()).padStart(2, '0') + ' WITA';
+  }
+  function canReport() { return !!(state.user && (state.user.role === 'owner' || state.user.role === 'admin')); }
+  function blank() { return { lead_id: '', customer_name: '', phone: '', campaign: '', status: 'tanya', order_id: '', note: '' }; }
+  function fail(r, def) {
+    if (r.error && r.error.code === 'AUTH') { close(); goLogin(r.error.message); return true; }
+    S.msg = (r.error && r.error.message) || def; S.msgOk = false; return false;
+  }
+
+  async function load(p) {
+    p = p || { from: S.from, to: S.to };
+    var r = await call('lead.list', { from: p.from, to: p.to, status: S.filter }, { quiet: true });
+    if (!r.ok) { if (fail(r, 'Gagal memuat chat masuk.')) return; paint(); return; }
+    S.list = r.data; S.from = r.data.from; S.to = r.data.to;
+    if (canReport()) {
+      var q = await call('lead.report', { from: S.from, to: S.to }, { quiet: true });
+      S.rep = q.ok ? q.data : null;
+    }
+    paint();
+  }
+
+  function campOptions(sel, cur) {
+    var o = document.createElement('option'); o.value = ''; o.textContent = 'Tidak diketahui'; sel.appendChild(o);
+    ((S.list && S.list.campaigns) || []).forEach(function (c) { var x = document.createElement('option'); x.value = c.code; x.textContent = c.emoji + ' ' + c.name; sel.appendChild(x); });
+    sel.value = cur || '';
+  }
+
+  function formCard() {
+    var f = S.form || (S.form = blank()), c = mk('div', 'card');
+    c.appendChild(mk('h3', '', f.lead_id ? 'Ubah catatan chat ' + f.lead_id : 'Catat chat masuk'));
+    c.appendChild(mk('div', 'sub', 'Isi singkat saja. Kampanye bisa dilihat dari emoji di ujung pesan pelanggan (lihat daftar di menu Kampanye iklan).'));
+    function inp(label, key, ph, type) {
+      c.appendChild(mk('label', '', label)); var i = document.createElement(type === 'area' ? 'textarea' : 'input');
+      if (type !== 'area') i.type = 'text'; i.placeholder = ph || ''; i.value = f[key] || ''; i.oninput = function () { f[key] = i.value; }; c.appendChild(i); return i;
+    }
+    var g = mk('div', 'g2'), a = mk('div'), b = mk('div');
+    a.appendChild(mk('label', '', 'Nama (boleh kosong)')); var n = document.createElement('input'); n.value = f.customer_name; n.maxLength = 60; n.placeholder = 'Nama pelanggan'; n.oninput = function () { f.customer_name = n.value; }; a.appendChild(n);
+    b.appendChild(mk('label', '', 'Nomor WhatsApp')); var p = document.createElement('input'); p.value = f.phone; p.inputMode = 'tel'; p.placeholder = '08...'; p.oninput = function () { f.phone = p.value; }; b.appendChild(p);
+    g.appendChild(a); g.appendChild(b); c.appendChild(g);
+    var g2 = mk('div', 'g2'), d = mk('div'), e = mk('div');
+    d.appendChild(mk('label', '', 'Kampanye')); var ks = document.createElement('select'); campOptions(ks, f.campaign); ks.onchange = function () { f.campaign = ks.value; }; d.appendChild(ks);
+    e.appendChild(mk('label', '', 'Status')); var ss = document.createElement('select');
+    Object.keys(ST).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = ST[k]; ss.appendChild(o); });
+    ss.value = f.status; ss.onchange = function () { f.status = ss.value; }; e.appendChild(ss);
+    g2.appendChild(d); g2.appendChild(e); c.appendChild(g2);
+    inp('Nomor nota (kalau sudah jadi pesanan)', 'order_id', 'contoh DC-20261216-0001');
+    inp('Catatan', 'note', 'contoh: tanya harga express, minta dijemput besok', 'area');
+    var row = mk('div', 'chips'), sv = mk('button', 'sv', 'Simpan'); sv.type = 'button';
+    sv.onclick = async function () {
+      busy(sv, true, 'Menyimpan...');
+      var r = await call('lead.save', f); busy(sv, false, 'Simpan');
+      if (!r.ok) { fail(r, 'Gagal menyimpan.'); paint(); return; }
+      S.form = null; S.msg = 'Tersimpan.'; S.msgOk = true; await load();
+    };
+    row.appendChild(sv);
+    if (f.lead_id) {
+      var nw = mk('button', '', 'Batal ubah'); nw.type = 'button'; nw.onclick = function () { S.form = null; S.msg = ''; paint(); }; row.appendChild(nw);
+      if (canReport()) {
+        var dl = mk('button', '', 'Hapus'); dl.type = 'button';
+        dl.onclick = async function () {
+          if (!confirm('Hapus catatan chat ini?')) return;
+          var r = await call('lead.save', { lead_id: f.lead_id, delete: true });
+          if (!r.ok) { fail(r, 'Gagal menghapus.'); paint(); return; }
+          S.form = null; S.msg = 'Terhapus.'; S.msgOk = true; await load();
+        };
+        row.appendChild(dl);
+      }
+    }
+    c.appendChild(row);
+    c.appendChild(mk('div', 'msg ' + (S.msg ? (S.msgOk ? 'ok' : 'er') : ''), S.msg || ''));
+    return c;
+  }
+
+  function funnelCard() {
+    var c = mk('div', 'card'); c.appendChild(mk('h3', '', 'Corong per kampanye'));
+    c.appendChild(mk('div', 'sub', 'Chat masuk → jadi pesanan → nota lunas, pada periode yang dipilih. Jumlah klik iklan hanya ada di Google Ads, jadi diisi manual di sini (tidak disimpan).'));
+    var rows = (S.rep && S.rep.rows) || [], cm = {}; ((S.rep && S.rep.campaigns) || []).forEach(function (x) { cm[x.code] = x; });
+    var w = mk('div', 'tw'), t = document.createElement('table'); t.className = 'tbl';
+    var hr = document.createElement('tr'); ['Kampanye', 'Klik iklan', 'Chat', 'Jadi pesanan', '% jadi', 'Nota', 'Lunas', 'Omzet'].forEach(function (h) { var th = document.createElement('th'); th.textContent = h; hr.appendChild(th); }); t.appendChild(hr);
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr'), k = r.campaign || '', lab = k ? (cm[k] ? cm[k].emoji + ' ' + cm[k].name : k) : 'Tanpa kampanye';
+      function td(v, bold) { var d = document.createElement('td'); if (bold) { var b = document.createElement('b'); b.textContent = v; d.appendChild(b); } else d.textContent = v; tr.appendChild(d); return d; }
+      td(lab, true);
+      var kd = document.createElement('td');
+      if (k) {
+        var ip = document.createElement('input'); ip.type = 'text'; ip.inputMode = 'numeric'; ip.style.cssText = 'width:78px;padding:6px;text-align:right'; ip.value = S.clicks[k] ? Number(S.clicks[k]).toLocaleString('id-ID') : '';
+        ip.oninput = function () { var n = num(ip.value); S.clicks[k] = n; ip.value = n ? n.toLocaleString('id-ID') : ''; };
+        kd.appendChild(ip);
+      } else kd.textContent = '-';
+      tr.appendChild(kd);
+      td(String(r.chats)); td(String(r.to_order)); td(r.chats ? String(r.chat_to_order_pct).replace('.', ',') + '%' : '-');
+      td(String(r.orders)); td(String(r.paid_orders)); td(rp(r.revenue)); t.appendChild(tr);
+    });
+    w.appendChild(t); c.appendChild(w);
+    c.appendChild(mk('div', 'mut', '"Nota" dan "Omzet" dihitung dari kolom Kampanye iklan di pesanan, jadi bisa lebih banyak dari "Jadi pesanan" bila chat tidak dicatat. Sambungan otomatis klik iklan dan chat WhatsApp belum dipasang (kerangka).'));
+    return c;
+  }
+
+  function listCard() {
+    var c = mk('div', 'card'); c.appendChild(mk('h3', '', 'Daftar chat masuk'));
+    var ch = mk('div', 'chips');
+    [['', 'Semua'], ['tanya', ST.tanya], ['jadi_pesanan', ST.jadi_pesanan], ['tidak_jadi', ST.tidak_jadi]].forEach(function (x) {
+      var b = mk('button', S.filter === x[0] ? 'on' : '', x[1]); b.type = 'button'; b.onclick = function () { S.filter = x[0]; load(); }; ch.appendChild(b);
+    });
+    c.appendChild(ch);
+    var rows = (S.list && S.list.rows) || [];
+    if (!rows.length) c.appendChild(mk('div', 'mut', 'Belum ada chat tercatat pada periode ini.'));
+    rows.forEach(function (r) {
+      var row = mk('div', 'row'), tx = mk('div', 'tx'), t1 = mk('div');
+      t1.appendChild(mk('b', '', r.customer_name || r.phone || '(tanpa nama)')); t1.appendChild(mk('span', 'pill ' + r.status, ST[r.status] || r.status)); tx.appendChild(t1);
+      var meta = [r.phone && r.customer_name ? r.phone : '', r.campaign_label, r.order_id ? 'Nota ' + (r.order_code || '-') + (r.order_status ? ' · ' + r.order_status : '') + (r.order_paid ? ' · lunas' : '') : '', fmt(r.created_at)].filter(Boolean).join(' · ');
+      tx.appendChild(mk('small', '', meta)); if (r.note) tx.appendChild(mk('small', '', r.note)); row.appendChild(tx);
+      var eb = mk('button', '', 'Ubah'); eb.type = 'button'; eb.onclick = function () { S.form = { lead_id: r.lead_id, customer_name: r.customer_name, phone: r.phone, campaign: r.campaign, status: r.status, order_id: r.order_code || r.order_id, note: r.note }; S.msg = ''; paint(); ov.scrollTop = 0; };
+      row.appendChild(eb); c.appendChild(row);
+    });
+    return c;
+  }
+
+  function paint() {
+    var keep = ov.scrollTop; root.innerHTML = '';
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '💬 Chat masuk')); var cb = mk('button', '', '‹ Kembali'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
+    root.appendChild(mk('div', 'note', 'Catat tiap chat WhatsApp yang masuk, termasuk yang hanya tanya-tanya, supaya kelihatan berapa chat dari tiap kampanye yang akhirnya jadi pesanan. Untuk saat ini dicatat manual oleh admin.'));
+    root.appendChild(formCard());
+    var f = mk('div', 'card'); f.appendChild(mk('h3', '', 'Periode'));
+    var g = mk('div', 'g2'), l1 = mk('div'), l2 = mk('div');
+    l1.appendChild(mk('label', '', 'Dari')); var i1 = document.createElement('input'); i1.type = 'date'; i1.value = S.from; l1.appendChild(i1);
+    l2.appendChild(mk('label', '', 'Sampai')); var i2 = document.createElement('input'); i2.type = 'date'; i2.value = S.to; l2.appendChild(i2);
+    g.appendChild(l1); g.appendChild(l2); f.appendChild(g);
+    var ch = mk('div', 'chips'), go = mk('button', 'sv', 'Tampilkan'); go.type = 'button'; go.onclick = function () { if (i1.value && i2.value) load({ from: i1.value, to: i2.value }); };
+    ch.appendChild(go); f.appendChild(ch); root.appendChild(f);
+    if (canReport() && S.rep) root.appendChild(funnelCard());
+    root.appendChild(listCard());
+    ov.scrollTop = keep;
+  }
+  DC.openLead = function () { root.innerHTML = '<p>Memuat…</p>'; ov.classList.add('on'); S.form = null; S.msg = ''; S.clicks = {}; S.filter = ''; load({}); };
+});
+</script>

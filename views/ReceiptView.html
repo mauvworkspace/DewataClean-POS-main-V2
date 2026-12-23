@@ -22,7 +22,7 @@ dcModule('ReceiptView', function () {
   function enMoney(n) { return 'Rp ' + Number(n).toLocaleString('en-US'); }
   function enDate(iso) {
     try {
-      return new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Makassar', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+      return new Date(iso).toLocaleString('en-GB', { timeZone: (window.DC_TZ || 'Asia/Makassar'), day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
     } catch (e) { return ''; }
   }
   function enDuration(m) {
@@ -213,15 +213,15 @@ dcModule('ReceiptView', function () {
     // penutup
     var f1 = cancelled ? 'This order has been cancelled.' : unpaid
       ? (o.fulfillment === 'pickup_delivery' ? 'Please pay when your laundry is delivered.' : 'Please pay when you pick up your laundry.')
-      : 'Thank you for your payment!';
-    txt(f1, W / 2, y, fitFont(ctx, f1, '', 20, W - 2 * P, 12), PP.label, 'center'); y += 36;
+      : '';
+    if (f1) { txt(f1, W / 2, y, fitFont(ctx, f1, '', 20, W - 2 * P, 12), PP.label, 'center'); y += 36; }
     // kalimat ungu = "Teks penutup nota" di Pengaturan; bila kosong pakai kalimat bawaan
     var f2 = String(R.biz.receipt_footer || '').trim() || ('Thank you for washing at ' + (/laundry/i.test(name) ? name : name + ' Laundry') + '!');
     ctx.font = 'bold 21px ' + FONT;
     wrapLines(ctx, f2, W - 2 * P - 40).forEach(function (ln) { txt(ln, W / 2, y, 'bold 21px ' + FONT, PP.ink, 'center'); y += 30; });
     y += 18;
     ctx.fillStyle = PP.band; ctx.fillRect(0, y, W, 58);
-    txt('Fresh Laundry, Happy Days ♡', W / 2, y + 37, 'bold 20px ' + FONT, PP.ink, 'center');
+    txt('www.dewataclean.com', W / 2, y + 37, 'bold 20px ' + FONT, PP.ink, 'center');
     return y + 58;
   }
 
@@ -260,6 +260,17 @@ dcModule('ReceiptView', function () {
     box.appendChild(status);
     var b = await DC.getBiz();
     if (!b) { status.textContent = 'Gagal memuat pengaturan nota. Muat ulang halaman.'; return; }
+    // setelan khusus CABANG pesanan ini (hanya yang diisi di cabang itu; sisanya memakai setelan umum)
+    b = Object.assign({}, b);
+    var bo = (d.order && d.order.branch_id) || (DC.curBranch && DC.curBranch()) || '';
+    if (bo) {
+      try {
+        var rs = await call('branch.settings', { branch_id: bo }, { quiet: true });
+        var own = (rs && rs.ok && rs.data && rs.data.own) || {};
+        if (own.outlet_address) b.contact_info = own.outlet_address;
+        if (own.receipt_footer) b.receipt_footer = own.receipt_footer;
+      } catch (e) { /* tanpa setelan cabang: pakai setelan umum */ }
+    }
     var canvas;
     try { canvas = makeReceiptCanvas({ d: d, biz: b, unpaid: invoice, cancelled: cancelled, refund: d.refund_total || 0 }); }
     catch (e) { status.textContent = 'Gagal membuat gambar. Muat ulang halaman.'; return; }

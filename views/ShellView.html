@@ -1,0 +1,200 @@
+<style id="dcShellCss">
+/* ===================================================================
+   Overhaul tampilan (16 Des 2026) — fondasi desain + bilah atas + ikon
+   Dimuat paling akhir: menimpa gaya lama tanpa menghapus fitur.
+   =================================================================== */
+:root {
+  --ink:#241d40; --ink2:#4a4468; --mute:#827c9c; --line:#e6e3ef; --line2:#d5cdea;
+  --surf:#ffffff; --bg:#f7f4fb; --pri:#3b2f63; --pri-h:#2f2550; --pri2:#ece6f7; --pri3:#f6f4fb;
+  --danger:#c0392b; --warn-bg:#fff6e0; --warn-ink:#7a5200;
+  --r-sm:10px; --r:12px; --r-lg:16px;
+  --sh1:0 1px 2px rgba(34,25,66,.05), 0 3px 12px rgba(34,25,66,.05);
+  --sh2:0 10px 30px rgba(34,25,66,.12);
+}
+body { background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+.wrap { padding-top:8px; }
+.card { border-radius:var(--r-lg); border:1px solid var(--line); box-shadow:var(--sh1); }
+h2 { color:var(--ink); letter-spacing:-.01em; }
+label { color:var(--ink2); font-weight:600; font-size:13px; }
+input, select, textarea { border:1px solid var(--line2); border-radius:var(--r); font-size:15.5px; padding:11px 13px; background:#fff; color:var(--ink); }
+input:focus, select:focus, textarea:focus { outline:3px solid rgba(59,47,99,.14); border-color:var(--pri); }
+/* tombol: utama solid, sekunder garis, kecil lembut */
+button { border-radius:var(--r); font-size:15.5px; padding:12px 16px; background:var(--pri); color:#fff; box-shadow:none; border:0; letter-spacing:.005em; }
+button:hover:not(:disabled) { filter:brightness(1.04); }
+button.ghost { background:#fff; color:var(--pri); border:1px solid var(--line2); }
+button.alt { background:var(--pri2); color:var(--pri); }
+button.sm { background:var(--pri2); color:var(--pri); border-radius:var(--r-sm); font-size:14px; padding:8px 14px; }
+button.cta, button.sm.cta { background:var(--pri); color:#fff; box-shadow:none; }
+button.danger { background:var(--danger); }
+.info { background:var(--pri3); border:1px solid var(--line); color:var(--ink2); border-radius:var(--r); }
+.msg { color:var(--danger); }
+/* ikon Lucide */
+svg.lci { width:1.15em !important; height:1.15em !important; max-width:none !important; vertical-align:-.2em; flex:none; display:inline-block; }
+.ic-l { display:inline-flex; align-items:center; justify-content:center; margin-right:.35em; line-height:0; }
+#dcHam .ic-l, #dcBell .ic-l, #dcAiFab .ic-l, #dcPk .hd .rf .ic-l, #dcNav .ic .ic-l, #v-home .hi .ic-l, #dcBack .ic-l { margin:0 !important; }
+
+/* ---------- bilah atas: ‹ ☰ [cabang] PERAN 🔔 ---------- */
+.topbar { display:none !important; }
+div.brand { top:6px; }
+body.dc-chip div.brand { min-height:54px; padding:6px; gap:6px; border-radius:var(--r-lg); border:1px solid var(--line); border-bottom:3px solid var(--dcbrc, var(--pri)); background:#fff; box-shadow:var(--sh1); margin-bottom:12px; }
+#dcBack, #dcHam, #dcBell { position:relative; flex:none; width:40px; height:40px; margin:0; padding:0; border:0; border-radius:11px; background:var(--pri3); color:var(--ink); display:grid; place-items:center; box-shadow:none; cursor:pointer; }
+#dcBack:hover, #dcHam:hover, #dcBell:hover { background:var(--pri2); }
+#dcBack.hidden, #dcHam.hidden, #dcBell.hidden { display:none; }
+#dcBack.pg-on { display:grid !important; }
+#dcBack { order:-3; } #dcHam { order:-2; } #dcBell { order:9; margin-left:0; }
+#dcBack, #dcHam .ic-l, #dcBell .ic-l { font-size:17.5px; } #dcBack svg.lci, #dcHam svg.lci, #dcBell svg.lci { vertical-align:0; }
+#dcHam i { display:none; }
+#dcHam .bdg, #dcBell .bdg { top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; font:700 10.5px/18px Outfit,system-ui,sans-serif; border:2px solid #fff; box-sizing:content-box; background:#d64535; color:#fff; position:absolute; text-align:center; }
+#dcBell .ic-l { margin:0; }
+body.dc-chip div.brand #dcBrChip { min-height:40px; padding:4px 10px 4px 4px; gap:8px; border-radius:11px; font-size:14.5px; background:var(--dcbrl, var(--pri3)); box-shadow:none; color:var(--dcbrc, var(--pri)); }
+body.dc-chip div.brand #dcBrChip .lg { width:30px; height:30px; font:800 14px/30px Outfit,sans-serif; border-radius:9px; }
+body.dc-chip div.brand #dcBrChip .nm { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.18; font-weight:700; }
+body.dc-chip div.brand #dcBrChip .cr { font-size:0; width:16px; height:16px; opacity:.7; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat; }
+body.dc-chip div.brand .rolebadge { font-size:10px; letter-spacing:.06em; padding:4px 8px; border-radius:7px; }
+@media (max-width:400px) {
+  body.dc-chip div.brand { gap:5px; padding:5px; }
+  #dcBack, #dcHam, #dcBell { width:36px; height:36px; border-radius:10px; }
+  body.dc-chip div.brand #dcBrChip { font-size:13.5px; padding-right:8px; }
+  body.dc-chip div.brand #dcBrChip .lg { width:26px; height:26px; line-height:26px; font-size:13px; }
+  body.dc-chip div.brand .rolebadge { font-size:9px; padding:3px 6px; }
+}
+/* tombol "Kembali" ganda disembunyikan: Kembali ada di bilah atas */
+.dc-hb { display:none !important; }
+#dcKe>.hd>button, #dcGj>.hd>button, #dcBt>.hd>button, #dcCp>.hd>button, #dcLd>.hd>button, #dcBr>.hd>button, #dcDev>.hd>button { display:none !important; }
+#dcKe>.hd, #dcGj>.hd, #dcBt>.hd, #dcCp>.hd, #dcLd>.hd, #dcBr>.hd, #dcDev>.hd, #dcPk>.hd { flex-direction:row !important; padding:4px 0 8px; }
+#dcKeOv, #dcGjOv, #dcBtOv, #dcCpOv, #dcLdOv, #dcBrOv, #dcDevOv, #dcPkOv { background:var(--bg); border-radius:0; }
+#dcKe .hd h2, #dcGj .hd h2, #dcBt .hd h2, #dcCp .hd h2, #dcLd .hd h2, #dcBr .hd h2, #dcDev .hd h2, #dcPk .hd h2 { font-size:20px; display:flex; align-items:center; gap:8px; }
+/* halaman penuh: kartu seragam */
+#dcKe .card, #dcGj .card, #dcBt .card, #dcCp .card, #dcLd .card, #dcBr .card, #dcDev .card, #dcPk .card { border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--sh1); }
+/* tombol mengambang AI: tidak menutupi isi di HP */
+#dcAiFab { width:52px; height:52px; right:14px; bottom:16px; font-size:0; background:var(--pri); box-shadow:0 8px 22px rgba(59,47,99,.35); }
+#dcAiFab::after { display:none; }
+#dcAiFab .ic-l { font-size:21px; color:#fff; }
+#dcAiFab .ic-l { margin:0; }
+/* tombol & catatan seragam di semua halaman penuh */
+#dcKe button.sv, #dcGj button.sv, #dcBt button.sv, #dcCp button.sv, #dcLd button.sv, #dcBr button.sv { background:var(--pri) !important; color:#fff !important; border-radius:var(--r-sm) !important; }
+#dcKe button.sv.ghost, #dcGj button.sv.ghost, #dcBt button.sv.ghost, #dcCp button.sv.ghost, #dcLd button.sv.ghost, #dcBr button.sv.ghost { background:var(--pri2) !important; color:var(--pri) !important; }
+#dcKe .note, #dcGj .note, #dcBt .note, #dcCp .note, #dcLd .note, #dcBr .note { background:#fff !important; border:1px solid var(--line) !important; border-left:3px solid var(--pri) !important; color:var(--ink2) !important; border-radius:var(--r) !important; font-size:13px; }
+#dcKe .chips button, #dcCp .chips button, #dcLd .chips button, #dcGj .tabs button { border-radius:999px; }
+/* menu utama: ubin putih + ikon berwarna (lebih tenang & profesional) */
+#v-home button.tile { background:#fff !important; color:var(--ink) !important; border:1px solid var(--line) !important; box-shadow:var(--sh1) !important; border-radius:var(--r-lg) !important; min-height:104px; }
+#v-home button.tile .hi { font-size:22px; width:44px; height:44px; border-radius:12px; background:var(--pri2) !important; color:var(--pri); }
+#v-home button.t-ord .hi { background:#fff1d6 !important; color:#a86a00 !important; }
+#v-home button.t-cust .hi { background:#e8e3f8 !important; color:#3b257e !important; }
+#v-home button.t-usr .hi { background:#e6f4ea !important; color:#23753a !important; }
+#v-home button.t-set .hi { background:#fdeee4 !important; color:#b4470a !important; }
+#v-home button.tile .ht { font-weight:800; font-size:16px; }
+#v-home button.tile .hs { color:var(--mute) !important; font-weight:500; }
+#v-home button.t-pw, #v-home button.t-out { background:#fff !important; border:1px solid var(--line) !important; color:var(--ink2) !important; box-shadow:none !important; }
+#v-home button.t-out { color:#b3261e !important; }
+#dcPk .hd button { color:var(--ink) !important; } #dcDev .box button { color:var(--pri); }
+#dcKe>.hd, #dcGj>.hd, #dcBt>.hd, #dcCp>.hd, #dcLd>.hd, #dcBr>.hd, #dcDev>.hd, #dcPk>.hd { background:var(--bg) !important; }
+.ic-l { margin-right:.45em; }
+/* menu samping */
+#dcNav { padding:16px 12px; }
+#dcNav button.it { background:transparent; border-radius:var(--r); padding:11px 12px; font-size:15px; margin:0 0 2px; box-shadow:none; color:var(--ink); }
+#dcNav button.it:hover { background:var(--pri3); }
+#dcNav button.it .ic { width:34px; height:34px; border-radius:10px; background:var(--pri3); color:var(--pri); display:grid; place-items:center; font-size:0; flex:none; }
+#dcNav button.it .ic .ic-l { font-size:16px; }
+#dcNav button.it .ic .ic-l { margin:0; }
+#dcNav button.it.danger { background:transparent; color:#b3261e; }
+#dcNav button.it.danger .ic { background:#fdecea; color:#b3261e; }
+#dcNav .sep { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:14px 12px 4px; font-weight:700; }
+
+/* ---- tahap 2: jam mengambang ringkas di HP, judul cabang Dispatch jadi subjudul ---- */
+@media (max-width:600px){
+  #clk { left:6px; bottom:6px; }
+  #clk div { padding:2px 7px 2px 4px !important; gap:4px !important; border-radius:9px !important; opacity:.82 !important; box-shadow:0 2px 8px rgba(26,19,48,.18) !important; }
+  #clk b { font-size:9px !important; min-width:0 !important; padding:2px 4px !important; }
+  #clk span { font-size:12.5px !important; }
+  #clk small, #clk i { display:none !important; }
+  html.dc-pg #clk { display:none !important; }
+}
+#dBr.dsp-brand { font-size:13.5px !important; font-weight:700 !important; color:var(--pri) !important; background:none !important; border:0 !important;
+  padding:0 !important; margin:-2px 0 10px !important; box-shadow:none !important; text-align:left !important; }
+#dBr.dsp-brand small { display:none !important; }
+#dBr.dsp-brand.hidden { display:none !important; }
+</style>
+<script>
+dcModule('ShellView', function () {
+  var DC = window.DC = window.DC || {};
+  var ICONS = window.DC_ICONS || {}, EMO = window.DC_EMOJI_ICON || {};
+  function svg(name) { var p = ICONS[name]; return p ? '<svg class="lci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' : ''; }
+  DC.icon = function (name) { var s = document.createElement('span'); s.className = 'ic-l'; s.innerHTML = svg(name); return s; };
+  DC.iconHtml = svg;
+
+  // ---------- emoji -> ikon Lucide, otomatis di seluruh aplikasi ----------
+  var KEYS = Object.keys(EMO).sort(function (a, b) { return b.length - a.length; });
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, OPTION: 1, SELECT: 1, TITLE: 1, INPUT: 1, svg: 1, SVG: 1 };
+  function lead(t) {
+    var m = /^\s*/.exec(t)[0], r = t.slice(m.length);
+    for (var i = 0; i < KEYS.length; i++) if (r.indexOf(KEYS[i]) === 0) { var rest = r.slice(KEYS[i].length).replace(/^️/, ''); return { k: KEYS[i], pre: m, rest: rest.replace(/^ /, '') }; }
+    return null;
+  }
+  function fix(node) {
+    var p = node.parentNode; if (!p || SKIP[p.nodeName] || (p.closest && p.closest('.no-ico,[contenteditable="true"],.ic-l'))) return;
+    var t = node.nodeValue; if (!t || t.length > 400) return;
+    var h = lead(t); if (!h) return;
+    var ic = DC.icon(EMO[h.k]); if (!ic.firstChild) return;
+    p.insertBefore(ic, node); node.nodeValue = h.rest;
+    if (!h.rest) node.nodeValue = '';
+  }
+  function walk(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { fix(root); return; }
+    if (root.nodeType !== 1 || SKIP[root.nodeName]) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(fix);
+  }
+  var pend = [], tm = null;
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) { if (m.type === 'characterData') pend.push(m.target); else m.addedNodes.forEach(function (x) { pend.push(x); }); });
+    if (!tm) tm = setTimeout(function () { var a = pend; pend = []; tm = null; a.forEach(walk); }, 0);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  walk(document.body);
+
+  // ---------- bilah atas: tombol Kembali pindah ke samping ☰ ----------
+  var brand = document.querySelector('.brand'), back = document.getElementById('dcBack'), ham = document.getElementById('dcHam'), bell = document.getElementById('dcBell');
+  if (back && brand) {
+    back.textContent = ''; back.innerHTML = svg('chevron-left'); back.setAttribute('aria-label', 'Kembali'); back.title = 'Kembali'; back.className = back.className.replace(/\bback\b/, '');
+    brand.insertBefore(back, brand.firstChild);
+  }
+  if (ham) { [].slice.call(ham.querySelectorAll('i')).forEach(function (i) { i.remove(); }); var hs = document.createElement('span'); hs.className = 'ic-l'; hs.innerHTML = svg('menu'); ham.insertBefore(hs, ham.firstChild); }
+  var fab = document.getElementById('dcAiFab'); if (fab) { fab.textContent = ''; fab.appendChild(DC.icon('sparkles')); }
+
+  // halaman penuh terbuka -> tombol Kembali menutupnya
+  var PAGES = ['dcKeOv', 'dcGjOv', 'dcBtOv', 'dcCpOv', 'dcLdOv', 'dcBrOv', 'dcDevOv', 'dcPkOv'];
+  function openPage() { for (var i = 0; i < PAGES.length; i++) { var e = document.getElementById(PAGES[i]); if (e && e.classList.contains('on')) return e; } return null; }
+  function syncBack() { if (back) back.classList.toggle('pg-on', !!openPage() && !(openPage().id === 'dcPkOv')); }
+  new MutationObserver(syncBack).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  setInterval(syncBack, 800);
+  if (back) back.addEventListener('click', function (e) {
+    var pg = openPage();
+    if (pg && pg.id !== 'dcPkOv') { e.stopImmediatePropagation(); e.preventDefault(); pg.classList.remove('on'); if (DC.closePages) DC.closePages(); syncBack(); }
+  }, true);
+
+  // ---------- satu tombol Kembali saja: sembunyikan tombol "Kembali" bawaan layar ----------
+  var lastHb = null;
+  function hideDupBack() {
+    if (lastHb) { lastHb.classList.remove('dc-hb'); lastHb = null; }
+    var vis = (window.VIEWS || []).filter(function (v) { var e = document.getElementById(v); return e && !e.classList.contains('hidden'); })[0];
+    var id = vis && window.BACK_BTN && BACK_BTN[vis]; var b = id && document.getElementById(id);
+    if (b && /^\W*kembali\s*$/i.test(b.textContent.trim())) { b.classList.add('dc-hb'); lastHb = b; }
+  }
+  var _show = window.show;
+  window.show = show = function (id) { _show(id); hideDupBack(); syncBack(); };
+  hideDupBack();
+
+  // ---------- ganti cabang: tetap di halaman yang sedang dibuka ----------
+  var REOPEN_PAGE = { dcGjOv: 'openGaji', dcLdOv: 'openLead', dcBtOv: 'openBot', dcBrOv: 'openBranch' };
+  var REOPEN_VIEW = { 'v-ord': 'openOrders', 'v-orddetail': 'openOrders', 'v-cust': 'openCust', 'v-custform': 'openCust', 'v-dsp': 'openDispatch', 'v-abso': 'openAbsen', 'v-ordnew': 'openNewOrder' };
+  DC.afterScope = function () {
+    var pg = openPage();
+    if (pg) { var f = REOPEN_PAGE[pg.id]; if (f && DC[f]) DC[f](); return; }   // Keuangan, Kampanye, Pusat Kontrol memuat ulang sendiri
+    var vis = (window.VIEWS || []).filter(function (v) { var e = document.getElementById(v); return e && !e.classList.contains('hidden'); })[0];
+    if (vis === 'v-home' || !vis) { if (typeof goHome === 'function') goHome(); return; }
+    var g = REOPEN_VIEW[vis]; if (g && DC[g]) DC[g]();
+  };
+});
+</script>

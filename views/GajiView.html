@@ -1,12 +1,12 @@
 <style id="dcGajiCss">
-#dcGjOv{position:fixed;inset:0;background:#F6F4FB;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#dcGjOv{position:fixed;inset:0;background:#f6f4fb;z-index:96;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
 #dcGjOv.on{display:block}
 #dcGj{max-width:900px;margin:0 auto;padding:14px 14px 90px}
-#dcGj .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#F6F4FB;padding:8px 0;z-index:3}
+#dcGj .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f4fb;padding:8px 0;z-index:3}
 #dcGj .hd h2{margin:0;font-size:18px;flex:1;min-width:0}
 #dcGj button{width:auto;margin:0;box-shadow:none}
 #dcGj .hd button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px rgba(30,22,60,.15)}
-#dcGj .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;position:sticky;top:52px;background:#F6F4FB;z-index:2;-webkit-overflow-scrolling:touch}
+#dcGj .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;position:sticky;top:52px;background:#f6f4fb;z-index:2;-webkit-overflow-scrolling:touch}
 #dcGj .tabs button{flex:0 0 auto;border:0;border-radius:20px;padding:9px 14px;font-weight:700;font-size:14px;background:#e4e0ef;color:#5b5675;white-space:nowrap}
 #dcGj .tabs button.act{background:#3b2f63;color:#fff}
 #dcGj .note{background:#EEF3FF;border:1.5px solid #cfdcff;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;margin:6px 0 10px;color:#2d3f73}
@@ -17,7 +17,7 @@
 #dcGj .rw{display:flex;align-items:center;gap:8px;margin-top:6px}
 #dcGj .rw span.u{font-size:13px;color:#6b6880;white-space:nowrap}
 #dcGj input{padding:11px;border:1.5px solid #ddd8ec;border-radius:10px;font-size:15px;min-width:0;flex:1;box-sizing:border-box;width:100%}
-#dcGj .sv{border:0;border-radius:10px;padding:11px 18px;font-weight:800;background:#6B4FD8;color:#fff;margin-top:12px}
+#dcGj .sv{border:0;border-radius:10px;padding:11px 18px;font-weight:800;background:#6b4fd8;color:#fff;margin-top:12px}
 #dcGj .sv.sm{margin-top:0;padding:10px 14px;flex:0 0 auto}
 #dcGj .msg{font-size:13px;min-height:18px;margin-top:6px}
 #dcGj .msg.er{color:#a52a24}#dcGj .msg.ok{color:#17683f}
@@ -30,11 +30,11 @@
 #dcGj .ln.neg b{color:#a52a24}
 #dcGj .ln.tot{border-bottom:0;font-weight:800;padding-top:8px}
 #dcGj .mut{font-size:12.5px;color:#7a7596;margin-top:6px;line-height:1.5}
-#dcGj .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px;background:#EFEBFA;color:#5b4aa8}
+#dcGj .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px;background:#efebfa;color:#624aa8}
 #dcGj .seg{display:flex;gap:6px;margin:8px 0}
 #dcGj .seg button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:700;background:#e4e0ef;color:#5b5675}
 #dcGj .seg button.act{background:#3b2f63;color:#fff}
-#dcGj .calc{background:#F3F0FA;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+#dcGj .calc{background:#f3f0fa;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
 @media (min-width:760px){#dcGj{padding:20px 24px 90px}#dcGj .card{padding:18px}}
 </style>
 <script>
@@ -87,7 +87,7 @@ dcModule('GajiView', function () {
       var c = mk('div', 'card'); var h = mk('div', 'big'); h.appendChild(mk('b', '', x.name)); h.appendChild(mk('span', 'pill', 'Kurir')); c.appendChild(h);
       ln(c, 'Gaji pokok', rp(x.base_salary)); ln(c, 'Tugas (' + x.tasks + (x.express_tasks ? ', ' + x.express_tasks + ' express' : '') + ')', rp(Number(x.distance_bonus || 0) + Number(x.other_pay || 0)));
       ln(c, '↳ bonus jarak', rp(x.distance_bonus)); ln(c, '↳ express / komisi', rp(x.other_pay));
-      ln(c, 'Lembur', rp(x.ot_pay || 0)); ln(c, 'Potongan', x.ded_total ? '−' + rp(x.ded_total) : rp(0), !!x.ded_total);
+      ln(c, 'Lembur', rp(x.ot_pay || 0)); var dtot = Number(x.ded_total || 0) + Number(x.ded_nodeliv || 0); ln(c, 'Potongan', dtot ? '−' + rp(dtot) : rp(0), !!dtot); if (Number(x.ded_nodeliv) > 0) ln(c, '↳ tanpa tugas minimal', '−' + rp(x.ded_nodeliv), true);
       var t = mk('div', 'ln tot'); t.appendChild(mk('span', '', 'Total')); t.appendChild(mk('span', 'tt', rp(x.total))); c.appendChild(t);
       var tx = attTxt(x.att || x); if (tx) c.appendChild(mk('div', 'mut', tx)); g.appendChild(c);
     });
@@ -203,7 +203,7 @@ dcModule('GajiView', function () {
   var TABS = [['rekap', '📊 Rekap', tabRekap], ['pokok', '👤 Gaji pokok', tabPokok], ['bonus', '🛵 Bonus dispatch', tabBonus], ['pot', '✂️ Potongan', tabPotongan], ['lembur', '⏰ Lembur', tabLembur]];
   function paint() {
     var keep = ov.scrollTop; root.innerHTML = '';
-    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '💰 Gaji')); var cb = mk('button', '', 'Tutup'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
+    var hd = mk('div', 'hd'); hd.appendChild(mk('h2', '', '💰 Gaji')); var cb = mk('button', '', '‹ Kembali'); cb.type = 'button'; cb.onclick = close; hd.appendChild(cb); root.appendChild(hd);
     var tb = mk('div', 'tabs'); TABS.forEach(function (t) { var b = mk('button', G.tab === t[0] ? 'act' : '', t[1]); b.type = 'button'; b.onclick = function () { G.tab = t[0]; paint(); ov.scrollTop = 0; }; tb.appendChild(b); }); root.appendChild(tb);
     var H = mk('div'); root.appendChild(H);
     var cur = TABS.filter(function (t) { return t[0] === G.tab; })[0]; cur[2](H);

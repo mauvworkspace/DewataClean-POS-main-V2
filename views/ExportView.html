@@ -67,7 +67,7 @@ dcModule('ExportView', function () {
   // Waktu Excel = jam dinding WITA (UTC + 8 jam), disimpan sebagai angka asli.
   function serial(iso) {
     var t = new Date(iso).getTime();
-    return isNaN(t) ? null : (t + 8 * 3600 * 1000) / 86400000 + 25569;
+    return isNaN(t) ? null : (t + (window.DC_TZO || 480) * 60000) / 86400000 + 25569;
   }
   function textCell(ref, v, s) {
     return '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
@@ -214,7 +214,7 @@ dcModule('ExportView', function () {
     if (!r.ok) { msg.style.color = 'var(--danger)'; handleErr(r, 'exMsg'); return; }
     try {
       var blob = DC.buildXlsx(reportSheets(r.data));
-      var d = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      var d = new Date(Date.now() + (window.DC_TZO || 480) * 60000).toISOString().slice(0, 10);
       var name = 'dewata-clean-pesanan-' + sel.value + '-' + d + '.xlsx';
       DC.downloadBlob(blob, name);
       msg.textContent = 'File ' + name + ' dibuat (' + r.data.totals.count + ' pesanan). Jika tidak terunduh, izinkan unduhan di browser lalu coba lagi.';

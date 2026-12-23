@@ -6,7 +6,7 @@
   .clk { cursor:pointer; }
   #v-ordnew .bub { background:#fff; border:1px solid var(--line); border-left:5px solid var(--brand); border-radius:18px; padding:12px 14px 14px; margin-top:14px; box-shadow:0 2px 10px rgba(43,33,80,.07); }
   #v-ordnew .bub > .bt { font-weight:800; font-size:14px; color:var(--brand); margin:0 0 2px; letter-spacing:.2px; }
-  #v-ordnew .bub.pt { border-left-color:#0f766e; } #v-ordnew .bub.pt > .bt { color:#0f766e; }
+  #v-ordnew .bub.pt { border-left-color:#301e67; } #v-ordnew .bub.pt > .bt { color:#301e67; }
   #v-ordnew .bub.tot { border-left-color:#2b2150; display:block; }
   #v-ordnew .bub.tot > .bt { color:#2b2150; }
   .ptcard { background:var(--brand3); border-radius:12px; padding:10px 12px; margin-top:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
@@ -62,6 +62,7 @@
     <button id="btnSlCfSave">Simpan</button>
     <button id="btnSlCfBack" class="ghost">Batal</button>
     <div id="slCfMsg" class="msg"></div>
+    <div id="slCfDup" class="hidden"></div>
   </div>
 
   <div id="v-ai" class="card hidden">
@@ -123,7 +124,7 @@
           <div id="slNoDelBox"></div>
           <div id="slNoDelNote" class="muted" style="margin-top:6px"></div>
           <div id="slNoDelAutoWrap" class="hidden" style="margin-top:8px"></div>
-          <label class="ck" id="slNoWbL"><input type="checkbox" id="slNoWb"> Jam di atas sudah waktu Bali (WITA), jangan dikonversi</label>
+          <label class="ck" id="slNoWbL"><input type="checkbox" id="slNoWb"> Jam di atas sudah waktu setempat (WITA), jangan dikonversi</label>
           <div class="muted" id="slNoTz" style="margin-top:6px"></div>
           <div id="slNoKmWrap" class="hidden">
             <label for="slNoKm">Jarak antar-jemput</label>
@@ -133,7 +134,7 @@
           <label for="slNoLoc">Lokasi pickup (wajib)</label>
           <input id="slNoLoc" type="text" maxlength="300" placeholder="Alamat atau nama hotel">
           <label for="slNoMap">Link Google Maps (opsional)</label>
-          <input id="slNoMap" type="url" maxlength="300" placeholder="https://maps.app.goo.gl/...">
+          <input id="slNoMap" type="url" maxlength="300" placeholder="Link Google Maps">
         </div>
 
         <div class="bub">
@@ -214,7 +215,7 @@ dcModule('SalesView', function () {
   DC.fdate = function (iso) {
     if (!iso) return '-';
     try {
-      return new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA';
+      return new Date(iso).toLocaleString('id-ID', { timeZone: (window.DC_TZ || 'Asia/Makassar'), day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WITA';
     } catch (e) { return String(iso); }
   };
   DC.parseQty = function (s) { var n = Number(String(s).trim().replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
@@ -242,7 +243,8 @@ dcModule('SalesView', function () {
   };
   DC.mapsUrl = function (addr) {
     var q = String(addr || '').trim();
-    if (!/bali|nusa dua|kuta|ubud|seminyak|canggu|jimbaran|sanur|uluwatu|ungasan|denpasar|legian/i.test(q)) q += ' Bali';
+    var reg = window.DC_REGION == null ? 'Bali' : window.DC_REGION;   // wilayah bawaan untuk pencarian peta (diatur di config.js)
+    if (reg && !new RegExp(reg, 'i').test(q) && (reg !== 'Bali' || !/bali|nusa dua|kuta|ubud|seminyak|canggu|jimbaran|sanur|uluwatu|ungasan|denpasar|legian/i.test(q))) q += ' ' + reg;
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q + ', Indonesia');
   };
   DC.locNode = function (loc, mapLink, noStop) {
@@ -287,8 +289,8 @@ dcModule('SalesView', function () {
   // ----- zona waktu: jam yang diisi dianggap zona HP (atau WITA bila dicentang), lalu dikonversi ke WITA -----
   function p2(n) { return ('0' + n).slice(-2); }
   function devOff() { return -new Date().getTimezoneOffset(); }
-  function zoff() { return $('slNoWb').checked ? 480 : devOff(); }
-  function zname(o) { return o === 420 ? 'WIB' : o === 480 ? 'WITA' : o === 540 ? 'WIT' : 'UTC' + (o >= 0 ? '+' : '-') + Math.abs(o / 60); }
+  function zoff() { return $('slNoWb').checked ? (window.DC_TZO || 480) : devOff(); }
+  function zname(o) { return o === 420 ? 'WIB' : o === 480 ? 'W' + 'ITA' : o === 540 ? 'WIT' : 'UTC' + (o >= 0 ? '+' : '-') + Math.abs(o / 60); }
   function nowIn(off) {
     var d = new Date(Date.now() + off * 60000);
     return { date: d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()), hour: d.getUTCHours() };
@@ -309,7 +311,7 @@ dcModule('SalesView', function () {
   // jam dinding di zona input -> jam dinding WITA (yang dipakai server)
   function toWita(local) {
     var ms = localToMs(local);
-    return isNaN(ms) ? '' : msToLocal(ms - zoff() * 60000 + 480 * 60000);
+    return isNaN(ms) ? '' : msToLocal(ms - zoff() * 60000 + (window.DC_TZO || 480) * 60000);
   }
   // tambah menit ke jam dinding, dibulatkan ke atas per 5 menit
   function addMinutesLocal(str, mins) {
@@ -379,9 +381,9 @@ dcModule('SalesView', function () {
   function hhmm(local) { return local ? local.slice(11, 16) : ''; }
   function tzNote() {
     var o = zoff(), pick = dtPick.get(), del = dtDel.get();
-    $('slNoWbL').classList.toggle('hidden', devOff() === 480);
-    var s = 'Zona waktu HP: ' + zname(devOff()) + '. ' + (o === 480 ? 'Jam diisi sebagai waktu Bali (WITA), tidak dikonversi.' : 'Jam yang diisi dikonversi otomatis ke WITA (Bali).');
-    if (o !== 480) {
+    $('slNoWbL').classList.toggle('hidden', devOff() === (window.DC_TZO || 480));
+    var s = 'Zona waktu HP: ' + zname(devOff()) + '. ' + (o === (window.DC_TZO || 480) ? 'Jam diisi sebagai waktu setempat (WITA), tidak dikonversi.' : 'Jam yang diisi dikonversi otomatis ke WITA (waktu setempat).');
+    if (o !== (window.DC_TZO || 480)) {
       if (pick) s += ' Pickup ' + hhmm(pick) + ' ' + zname(o) + ' = ' + hhmm(toWita(pick)) + ' WITA.';
       if (del) s += ' Delivery ' + hhmm(del) + ' ' + zname(o) + ' = ' + hhmm(toWita(del)) + ' WITA.';
     }
@@ -447,43 +449,37 @@ dcModule('SalesView', function () {
     q = q.trim().toLowerCase();
     if (!q) return true;
     var qd = digits(q);
-    // Nomor tersimpan berawalan 62, jadi pencarian "08..." juga dicocokkan sebagai "628...".
     return c.full_name.toLowerCase().indexOf(q) >= 0 || (qd.length >= 3 && (c.whatsapp.indexOf(qd) >= 0 || c.whatsapp.indexOf(waNorm(qd)) >= 0));
   }
-  function sameName(a, b) {
-    var w = function (v) { return String(v || '').toLowerCase().split(/[^a-z0-9\u00c0-\u024f]+/).filter(function (x) { return x.length > 1 && ['mr', 'mrs', 'ms', 'pak', 'bu', 'ibu', 'bapak'].indexOf(x) < 0; }); };
-    var x = w(a), y = w(b), s = x.length <= y.length ? x : y, l = s === x ? y : x;
-    return s.length > 0 && s.every(function (t) { return l.indexOf(t) >= 0; });
-  }
-  // Sama dengan aturan server: buang selain angka, awalan 0 diganti 62.
-  function waNorm(v) { var d = digits(v); return d.charAt(0) === '0' ? '62' + d.slice(1) : d; }
+  // Sama dengan aturan server (dc_wa_norm): hanya angka, awalan 0 jadi 62.
+  function waNorm(v) { var d = String(v || '').replace(/[^\d]/g, ''); if (d.charAt(0) === '0') d = '62' + d.slice(1); return d; }
 
-  // Nomor WhatsApp bentrok: tampilkan siapa pemiliknya supaya bisa langsung dipakai.
+  // Nomor sudah dipakai: tampilkan semua pemiliknya (daftar segar dari server) + tombol pintas.
+  // Nomor ganda BOLEH (orang berbeda, mis. satu HP dipakai bersama): "Tetap simpan" mengirim ulang dengan allow_duplicate.
   async function showWaOwner(wa, payload) {
-    var ctx = custForm;
-    var r = await call('customers.list', { deleted: false }, { quiet: true });
-    if (!r.ok || custForm !== ctx) return;
-    var key = waNorm(wa);
-    var owners = r.data.filter(function (x) { return x.whatsapp === key && x.customer_id !== ctx.id; });
-    if (!owners.length) return;
-    var box = $('slCfMsg'); box.textContent = '';
-    box.appendChild(mk('div', '', 'Nomor ' + key + ' sudah dipakai oleh:'));
-    owners.slice(0, 5).forEach(function (c) {
-      box.appendChild(mk('div', '', c.full_name + (c.address ? ' · ' + c.address : '')));
-      if (ctx.partner) return;
-      box.appendChild(smallBtn(ctx.fromOrder ? 'Pakai pelanggan ini' : 'Lihat pelanggan ini', function () {
-        if (ctx.fromOrder) {
-          if (!cust.some(function (x) { return x.customer_id === c.customer_id; })) cust.push(c);
-          chosen = c; renderChosen(); show('v-ordnew');
-        } else {
-          custShowDeleted = false; $('slCustSearch').value = c.whatsapp; DC.openCust();
-        }
-      }));
+    var box = $('slCfDup'); box.textContent = ''; box.classList.add('hidden');
+    var r = await call('customers.list', {}, { quiet: true });
+    if (!r || !r.ok) return;
+    var n = waNorm(wa), mine = custForm.id, os = (r.data || []).filter(function (c) { return c.whatsapp === n && c.customer_id !== mine; });
+    if (!os.length) return;
+    box.className = 'info'; box.style.marginTop = '8px';
+    box.appendChild(mk('div', '', os.length > 1 ? 'Nomor ini dipakai ' + os.length + ' pelanggan:' : 'Nomor ini dipakai:'));
+    os.forEach(function (o) {
+      var line = mk('div', '', '• ' + o.full_name + (o.address ? ' · ' + o.address : '')); line.style.marginTop = '4px'; box.appendChild(line);
+      if (custForm.partner) return;
+      var bt = mk('button', 'sm', custForm.fromOrder ? 'Pakai ' + o.full_name : 'Lihat ' + o.full_name); bt.type = 'button'; bt.style.margin = '4px 6px 0 0';
+      bt.onclick = function () {
+        if (custForm.fromOrder) {
+          if (!cust.some(function (c) { return c.customer_id === o.customer_id; })) cust.push(o);
+          chosen = o; renderChosen(); show('v-ordnew');
+        } else { custShowDeleted = false; $('slCustFilter').value = 'active'; DC.openCust().then(function () { $('slCustSearch').value = o.whatsapp; renderCust(); }); }
+      };
+      box.appendChild(bt);
     });
-    box.appendChild(mk('div', '', 'Kalau orangnya memang berbeda (keluarga atau teman), tetap bisa disimpan:'));
-    box.appendChild(smallBtn('Tetap simpan, orang berbeda', function () {
-      if (custForm === ctx) saveCust(Object.assign({}, payload, { allow_duplicate: 'true' }));
-    }));
+    var keep = mk('button', 'ghost sm', 'Tetap simpan, orang berbeda'); keep.type = 'button'; keep.style.marginTop = '8px'; keep.style.display = 'block';
+    keep.onclick = function () { $('slCfMsg').textContent = ''; box.classList.add('hidden'); saveCust(true); };
+    box.appendChild(keep);
+    box.classList.remove('hidden');
   }
 
   function renderCust() {
@@ -543,28 +539,25 @@ dcModule('SalesView', function () {
     $('slCfWa').value = c ? c.whatsapp : '';
     $('slCfAddr').value = c ? c.address : '';
     $('slCfNotes').value = c ? c.notes : '';
-    $('slCfMsg').textContent = '';
+    $('slCfMsg').textContent = ''; $('slCfDup').textContent = ''; $('slCfDup').classList.add('hidden');
     show('v-custform');
   }
   $('btnSlCfBack').onclick = function () { if (custForm.fromOrder) show('v-ordnew'); else DC.openCust(); };
 
-  $('btnSlCfSave').onclick = function () {
-    $('slCfMsg').textContent = '';
+  $('btnSlCfSave').onclick = function () { saveCust(false); };
+  async function saveCust(dup) {
+    var b = $('btnSlCfSave'); $('slCfMsg').textContent = ''; $('slCfDup').textContent = ''; $('slCfDup').classList.add('hidden');
     var payload = { full_name: $('slCfName').value, whatsapp: $('slCfWa').value, address: $('slCfAddr').value, notes: $('slCfNotes').value };
+    if (dup) payload.allow_duplicate = 'true';
     if (payload.full_name.trim().length < 2) { $('slCfMsg').textContent = 'Nama pelanggan wajib diisi.'; return; }
     if (!digits(payload.whatsapp)) { $('slCfMsg').textContent = 'Nomor WhatsApp wajib diisi.'; return; }
     if (!payload.address.trim()) { $('slCfMsg').textContent = 'Alamat wajib diisi. Pelanggan tidak bisa disimpan tanpa alamat.'; return; }
-    saveCust(payload);
-  };
-  async function saveCust(payload) {
-    var b = $('btnSlCfSave'); if (b.disabled) return;
-    $('slCfMsg').textContent = '';
     busy(b, true, 'Menyimpan...');
     var r;
     if (custForm.mode === 'create') r = await call('customers.create', payload);
     else { payload.customer_id = custForm.id; r = await call('customers.update', payload); }
     busy(b, false, 'Simpan');
-    if (!r.ok) { handleErr(r, 'slCfMsg'); if (r.error.code === 'DUPLICATE') showWaOwner(payload.whatsapp, payload); return; }
+    if (!r.ok) { handleErr(r, 'slCfMsg'); if (r.error && r.error.code === 'DUPLICATE' && /WhatsApp/i.test(r.error.message || '')) showWaOwner(payload.whatsapp, payload); return; }
     if (custForm.partner) { partnerCust = r.data; renderPartnerCard(); show('v-ordnew'); }
     else if (custForm.fromOrder) {
       if (custForm.mode === 'create') cust.push(r.data);
@@ -573,7 +566,7 @@ dcModule('SalesView', function () {
     } else {
       DC.openCust(custForm.mode === 'create' ? 'Pelanggan ditambahkan.' : 'Perubahan disimpan.');
     }
-  }
+  };
 
   // ================= PESANAN BARU =================
   var orderMode = 'customer', sources = [], campaigns = [], partnerCfg = { props: {}, map: '' }, lastLocAuto = '';
@@ -998,17 +991,16 @@ dcModule('SalesView', function () {
     var r = await call('ai.parse', { text: aiTxt, img: img || '', mime: 'image/jpeg', camps: campaigns });
     busy(b, false, 'Baca dengan AI');
     if (!r.ok) { handleErr(r, 'slAiMsg'); return; }
-    var d = r.data;
+    var d = r.data, aiDupNote = '';
     d.items = aiItems(d);
     aiDone = true; aiLock(); $('slAiText').value = ''; $('slAiImg').value = ''; aiShow(null);
-    var sameWa = [];
     if (d.phone) {
-      var pd = waNorm(d.phone);
-      sameWa = cust.filter(function (c) { return c.whatsapp && pd && (c.whatsapp === pd || c.whatsapp.slice(-9) === pd.slice(-9)); });
-      // Satu nomor bisa dipakai beberapa orang: pilih otomatis hanya bila namanya cocok (atau AI tidak membaca nama).
-      var hit = d.name ? sameWa.filter(function (c) { return sameName(c.full_name, d.name); }) : sameWa;
-      if (hit.length === 1) { chosen = hit[0]; renderChosen(); }
-      else if (sameWa.length && chosen && sameWa.indexOf(chosen) < 0) { chosen = null; renderChosen(); }
+      var pd = digits(d.phone), hits = cust.filter(function (c) { return c.whatsapp && pd && (c.whatsapp === pd || c.whatsapp.slice(-9) === pd.slice(-9)); });
+      // Nomor bisa dipakai beberapa orang: pilih otomatis hanya bila namanya cocok; bila tidak, sebut pemakai nomor.
+      var nq = String(d.name || '').trim().toLowerCase();
+      var hit = nq ? hits.filter(function (c) { var nm = c.full_name.toLowerCase(); return nm === nq || nm.indexOf(nq) >= 0 || nq.indexOf(nm) >= 0; })[0] : (hits.length === 1 ? hits[0] : null);
+      if (hit) { chosen = hit; renderChosen(); }
+      else if (hits.length) aiDupNote = 'Nomor ' + d.phone + ' dipakai ' + hits.map(function (c) { return c.full_name; }).join(', ') + '. Pilih pelanggan yang benar, atau tambahkan sebagai orang berbeda.';
     }
     setMode('customer');
     if (d.location) $('slNoLoc').value = d.location;
@@ -1029,15 +1021,14 @@ dcModule('SalesView', function () {
     if (d.pickup) { var t0 = nowIn(zoff()).date; dtPick.set(t0 + 'T' + p2(d.pickup.split(':')[0]) + ':' + d.pickup.split(':')[1]); delManual = false; }
     recalc();
     show('v-ordnew');
-    var who = chosen ? '' : ' Pelanggan "' + (d.name || '?') + '" (' + (d.phone || 'tanpa nomor') + ') belum ada di daftar: pilih atau tambahkan dulu.' +
-      (sameWa.length ? ' Nomor ini sudah dipakai oleh: ' + sameWa.map(function (c) { return c.full_name; }).join(', ') + '.' : '');
+    var who = chosen ? '' : ' Pelanggan "' + (d.name || '?') + '" (' + (d.phone || 'tanpa nomor') + ') belum ada di daftar: pilih atau tambahkan dulu.';
     $('slNoMsg').textContent = 'AI sudah mengisi form. Periksa lagi sebelum disimpan.' + (campHit ? ' Kampanye terbaca: ' + campHit.emoji + ' ' + campHit.name + '.' : '') + who;
     if (!chosen && d.name) {
       $('slNoSearch').value = d.name; renderResults();
       // Pelanggan belum ada: buka form Pelanggan baru yang sudah terisi dari AI, tinggal periksa lalu Simpan.
       openCustForm('create', null, true);
       $('slCfName').value = d.name; $('slCfWa').value = d.phone ? '+' + digits(d.phone) : ''; $('slCfAddr').value = d.location || '';
-      $('slCfMsg').textContent = 'Diisi oleh AI. Periksa nama, nomor, dan alamat, lalu Simpan.';
+      $('slCfMsg').textContent = (aiDupNote ? aiDupNote + ' ' : '') + 'Diisi oleh AI. Periksa nama, nomor, dan alamat, lalu Simpan.';
     }
   };
 });
