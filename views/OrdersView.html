@@ -980,7 +980,7 @@ dcModule('OrdersView', function () {
         var lb = mk('span', 'lb', ri.cls === 'late' ? 'TERLAMBAT' : 'SIAP DALAM'), rd = new Date(o.ready_at), tz = window.DC_TZ || 'Asia/Makassar';
         lb.appendChild(mk('small', '', (ri.cls === 'late' ? 'Seharusnya ' : '') + new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(rd) + ' · ' + new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(rd) + ' WITA'));
         var cw = mk('span', 'cdw'), cd = mk('span', 'cd', ''); cd.setAttribute('data-r', o.ready_at);
-        cw.appendChild(cd); cw.appendChild(mk('small', '', 'jam : menit : detik'));
+        cw.appendChild(cd); cw.appendChild(mk('small', '', 'Timer'));
         ck.appendChild(lb); ck.appendChild(cw); paintClock(cd, ck);
         row.appendChild(ck);
       }
