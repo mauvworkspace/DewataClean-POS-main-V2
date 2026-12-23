@@ -16,7 +16,7 @@ dcModule('ReceiptView', function () {
 
   // ----- nota berbahasa Inggris -----
   var RC = { purple: '#3B2F63', stripe: '#FBDC8A', muted: '#4A4468', dash: '#BDB9D0', green: '#1E8449', red: '#B3382C', gray: '#5B5B66' };
-  var FONT = 'Arial, "Segoe UI", Helvetica, sans-serif';   // Arial: tebal & jelas di semua perangkat
+  var FONT = 'Outfit, sans-serif';
   var PAYM_EN = { cash: 'Cash', transfer: 'Transfer', qris: 'QRIS' };
 
   function enMoney(n) { return 'Rp ' + Number(n).toLocaleString('en-US'); }
@@ -271,6 +271,8 @@ dcModule('ReceiptView', function () {
         if (own.receipt_footer) b.receipt_footer = own.receipt_footer;
       } catch (e) { /* tanpa setelan cabang: pakai setelan umum */ }
     }
+    // font harus sudah termuat sebelum digambar ke canvas
+    try { await Promise.all(['400', '700'].map(function (w) { return document.fonts.load(w + ' 20px Outfit', 'Aa Rp 0123456789'); })); } catch (e) {}
     var canvas;
     try { canvas = makeReceiptCanvas({ d: d, biz: b, unpaid: invoice, cancelled: cancelled, refund: d.refund_total || 0 }); }
     catch (e) { status.textContent = 'Gagal membuat gambar. Muat ulang halaman.'; return; }
