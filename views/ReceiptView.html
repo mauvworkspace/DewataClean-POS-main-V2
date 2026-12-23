@@ -277,10 +277,15 @@ dcModule('ReceiptView', function () {
     var o = d.order, c = d.customer, waNum = digits(c.whatsapp);
     var name = (cancelled ? 'nota-batal-' : invoice ? 'tagihan-' : 'nota-') + o.order_code + '.jpg';
     var bizName = b.business_name || 'Dewata Clean';
+    // Teks WhatsApp: nota lunas/tagihan memakai sapaan dua bahasa (bawaan ikut kode negara nomor pelanggan).
+    var waLang = /^62/.test(waNum) || !waNum ? 'id' : 'en';
+    var WA_TEXT = {
+      id: 'Halo Kak! 😊\nBerikut nota laundry hari ini. Mohon dicek kembali, ya. Terima kasih 🙏💜',
+      en: "Hello! 😊\nHere is today's laundry receipt. Please kindly check it again. Thank you 🙏💜"
+    };
     var text = cancelled
       ? 'Hello ' + c.full_name + ', your order ' + o.order_code + ' with ' + bizName + ' has been cancelled.' + (d.refund_total > 0 ? ' A refund of ' + enMoney(d.refund_total) + ' has been processed.' : '') + ' Thank you.'
-      : invoice
-      ? 'Hello! 😊\n\nHere is your laundry invoice for your reference.\n\nThank you for choosing ' + bizName + '! 💜'
+      : invoice ? WA_TEXT[waLang]
       : 'Payment received, thank you! 😊🙏\n\nWe truly appreciate your trust in ' + bizName + '. Have a lovely day! 💜';
     var waUrl = waNum ? 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(text) : '';
 
@@ -296,7 +301,22 @@ dcModule('ReceiptView', function () {
     hint.textContent = 'Download JPG untuk menyimpan. Kirim ke WhatsApp membuka menu bagikan (di HP) atau chat pelanggan (di komputer).';
     var bDl = mk('button', '', 'Download JPG'); bDl.type = 'button'; bDl.disabled = true;
     var bSh = mk('button', 'ghost', 'Kirim ke WhatsApp'); bSh.type = 'button'; bSh.disabled = true;
-    box.appendChild(hint); box.appendChild(bDl); box.appendChild(bSh);
+    box.appendChild(hint);
+    if (invoice && !cancelled) {   // bahasa teks WhatsApp bisa diganti sebelum kirim
+      var lr = mk('div'); lr.style.cssText = 'display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;font-size:13px';
+      lr.appendChild(mk('span', 'muted', 'Teks WhatsApp:'));
+      var lbs = [['id', 'Indonesia'], ['en', 'English']].map(function (x) {
+        var bt = mk('button', waLang === x[0] ? '' : 'ghost', x[1]); bt.type = 'button';
+        bt.style.cssText = 'width:auto;margin:0;padding:5px 12px;font-size:13px';
+        bt.onclick = function () {
+          text = WA_TEXT[x[0]]; waUrl = waNum ? 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(text) : '';
+          lbs.forEach(function (o2) { o2.className = o2 === bt ? '' : 'ghost'; });
+        };
+        lr.appendChild(bt); return bt;
+      });
+      box.appendChild(lr);
+    }
+    box.appendChild(bDl); box.appendChild(bSh);
 
     var blob = null, file = null;
     canvas.toBlob(function (bl) {
