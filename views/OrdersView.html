@@ -66,6 +66,17 @@
   .sc .s { font-size:10.5px; color:var(--muted); margin-top:1px; line-height:1.25; }
   .fgrid { display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,auto); gap:8px; }
   .fgrid select { text-overflow:clip; }
+  .fchips { display:flex; align-items:flex-start; gap:8px; margin:0 0 6px; }
+  .fchips .fl { flex:none; width:46px; padding-top:7px; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#8a84a3; }
+  .fchips .fr { flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:6px; }
+  #v-ord .fchips button { width:auto; flex:none; margin:0; padding:6px 12px; font-size:13px; font-weight:700; border-radius:99px; border:1.5px solid #e0daf2; background:#fff; color:var(--brand); box-shadow:none; }
+  #v-ord .fchips button.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  #v-ord .fchips button.pt { border-style:dashed; border-color:#b9ade0; }
+  #v-ord .fchips button.pt.on { border-style:solid; border-color:var(--brand); }
+  @media (max-width:640px) { .fchips .fr { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; } .fchips .fr::-webkit-scrollbar { display:none; } }
+  .finfo { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 0 8px; padding:7px 12px; border-radius:10px; background:var(--brand3); color:var(--brand); font-size:13px; font-weight:700; }
+  #v-ord .finfo button { width:auto; flex:none; margin:0; padding:4px 12px; font-size:12px; border-radius:99px; }
+  .oclock .lb small { display:block; margin-top:2px; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; opacity:.85; }
   @media (max-width:640px) { .fgrid { grid-template-columns:1fr; } }
   .ohead { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-bottom:9px; margin-bottom:10px; border-bottom:1px solid #e5e1f1; }
   .ohead .ocode { flex:1; min-width:0; } .ohead .oprice { white-space:nowrap; color:var(--brand); font-size:17px; }
@@ -201,7 +212,7 @@
   #odModal > .card { position:relative; max-width:760px; margin:0 auto; border-radius:26px; padding:26px 24px 22px; transform:translateY(26px) scale(.965); opacity:.6; transition:transform .3s cubic-bezier(.2,.9,.25,1), opacity .24s ease; box-shadow:0 28px 70px rgba(25,16,60,.38); }
   #odModal.show > .card { transform:none; opacity:1; }
   #odModal .odm-x { position:sticky; top:0; float:right; z-index:3; width:38px; height:38px; margin:-8px -6px 0 8px; padding:0; border-radius:50%; background:var(--brand3); color:var(--brand); font-size:18px; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 8px rgba(59,47,99,.2); transition:transform .15s ease, background .15s; }
-  #odModal .odm-x:hover { background:#d8cff5; transform:rotate(90deg); }
+  #odModal .odm-x:hover { background:#d8cff5; }
   body.dcnoscroll { overflow:hidden; }
   @media (prefers-reduced-motion:reduce) { #odModal, #odModal > .card { transition:none; } }
   .rngbar button.on { background:var(--brand2); color:#fff; }
@@ -234,14 +245,9 @@
     <div id="odAlerts"></div>
     <div id="odRngBar" class="rngbar hidden"></div>
     <div id="odCards" class="cards hidden"></div>
-    <div id="odPm" class="hidden">
-      <div id="odPmCards" class="cards"></div>
-    </div>
-    <div id="odExportBox" class="hidden"></div>
-    <div id="odOwnerTools" class="acts hidden" style="margin:0 0 10px"><button id="btnOdLog" class="sm" type="button">Log Aktivitas</button><button id="btnOdPerf" class="sm" type="button">Kecepatan</button></div>
     <div class="fgrid">
       <input id="odSearch" type="text" placeholder="Cari kode, nama, WA, lokasi, catatan">
-      <select id="odFilter"></select>
+      <select id="odFilter" style="display:none"></select>
     </div>
     <select id="odSort" style="margin-top:8px" aria-label="Urutan">
       <option value="new">Terbaru dulu</option>
@@ -249,6 +255,16 @@
       <option value="due">Paling mendesak (estimasi siap)</option>
       <option value="high">Total terbesar</option>
     </select>
+    <div id="odChips">
+      <div class="fchips"><span class="fl">Status</span><div id="odChipSt" class="fr"></div></div>
+      <div class="fchips"><span class="fl">Bayar</span><div id="odChipPm" class="fr"></div></div>
+      <div id="odFInfo" class="finfo hidden"></div>
+    </div>
+    <div id="odPm" class="hidden">
+      <div id="odPmCards" class="cards"></div>
+    </div>
+    <div id="odExportBox" class="hidden"></div>
+    <div id="odOwnerTools" class="acts hidden" style="margin:0 0 10px"><button id="btnOdLog" class="sm" type="button">Log Aktivitas</button><button id="btnOdPerf" class="sm" type="button">Kecepatan</button></div>
     <div id="odMsg" class="msg" style="margin:6px 0 0;color:var(--brand)"></div>
     <div id="odList"></div>
     <div id="odPager" class="pager hidden"></div>
@@ -396,7 +412,7 @@ dcModule('OrdersView', function () {
 
   var rp = DC.rp, dur = DC.dur, fdate = DC.fdate, digits = DC.digits, parseQty = DC.parseQty;
   var rng = { mode: 'today', from: '', to: '' };     // rentang pemasukan (Owner: bebas, Admin: satu tanggal)
-  var pmFilter = '', nowTick = null, list = [], filter = 'all', filterRole = '', cur = null, ed = null, rs = null, wg = null;
+  var pmFilter = '', ptOnly = false, lastSum = null, nowTick = null, list = [], filter = 'all', filterRole = '', cur = null, ed = null, rs = null, wg = null;
   var page = 0, PER = 15, reqs = [], alerts = [], blinkT = null, TITLE0 = document.title;
 
   // ----- halaman utama + tombol di menu -----
@@ -483,12 +499,12 @@ dcModule('OrdersView', function () {
     if (filterRole === state.user.role) return;
     filterRole = state.user.role;
     var sel = $('odFilter'); sel.textContent = '';
-    var opts = [['all', 'Semua pesanan'], ['active', 'Sedang berjalan'], ['unweighed', 'Belum ditimbang'], ['unpaid', 'Belum dibayar'], ['paid', 'Lunas'], ['done', 'Selesai'], ['cancelled', 'Dibatalkan']];
-    if (DC.isOwner()) opts.push(['deleted', 'Dihapus (tempat sampah)']);
+    var opts = [['all', 'Semua'], ['active', 'Berjalan'], ['unweighed', 'Belum ditimbang'], ['done', 'Selesai'], ['cancelled', 'Dibatalkan']];
+    if (DC.isOwner()) opts.push(['deleted', 'Tempat sampah']);
     opts.forEach(function (o) {
       var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op);
     });
-    filter = 'all'; sel.value = 'all';
+    filter = 'all'; sel.value = 'all'; pmFilter = ''; ptOnly = false; chipDefs = opts;
   }
 
   function isAdminRole() { return !!(state.user && state.user.role === 'admin'); }
@@ -602,6 +618,7 @@ dcModule('OrdersView', function () {
   function renderCards(s) {
     var box = $('odCards'); box.textContent = '';
     var bar = $('odRngBar'); bar.textContent = '';
+    lastSum = s;
     if (!s || !s.visible) { box.classList.add('hidden'); bar.classList.add('hidden'); $('odPm').classList.add('hidden'); return; }
     bar.classList.remove('hidden');
     function setRange(m, f, t) { rng = { mode: m, from: f || '', to: t || '' }; DC.openOrders(); }
@@ -639,7 +656,7 @@ dcModule('OrdersView', function () {
     if (s.month !== null && s.month !== undefined) box.appendChild(card('Pemasukan bulan ini', rp(s.month)));
     var ub = card('Belum dibayar', rp(s.unpaid_total), s.unpaid_count + ' pesanan (ketuk untuk menyaring)');
     ub.classList.add('clk', 'warn'); if (pmFilter === 'unpaid') ub.classList.add('sel');
-    ub.onclick = function () { pmFilter = pmFilter === 'unpaid' ? '' : 'unpaid'; page = 0; renderCards(s); renderList(); };
+    ub.onclick = function () { pmFilter = pmFilter === 'unpaid' ? '' : 'unpaid'; refilter(); };
     box.appendChild(ub);
     box.classList.remove('hidden');
 
@@ -785,10 +802,53 @@ dcModule('OrdersView', function () {
     await p; window.scrollTo(0, y);
   }
 
+  var chipDefs = [];
+  function witaDay(x) { var t = new Date(x); return isNaN(t) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: (window.DC_TZ || 'Asia/Makassar'), year: 'numeric', month: '2-digit', day: '2-digit' }).format(t); }
+  function pmPeriod() {
+    var s = lastSum;
+    return s && s.visible && rng.mode !== 'all' && s.selected_from ? { from: s.selected_from, to: s.selected_to || s.selected_from } : null;
+  }
+  function periodName() {
+    var p = pmPeriod(); if (!p) return 'semua waktu';
+    if (p.from === p.to) return p.from === lastSum.today_date ? 'hari ini' : 'tanggal ' + p.from;
+    return p.from + ' s/d ' + p.to;
+  }
+  function refilter() { page = 0; if (lastSum) renderCards(lastSum); renderList(); }
+  function chip(text, on, fn, cls) { var b = mk('button', (on ? 'on' : '') + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.onclick = fn; return b; }
+  function renderChips(shown) {
+    var st = $('odChipSt'), pm = $('odChipPm'), info = $('odFInfo'), money = !!(lastSum && lastSum.visible);
+    var x1 = st.scrollLeft, x2 = pm.scrollLeft;
+    st.textContent = ''; pm.textContent = ''; info.textContent = '';
+    chipDefs.forEach(function (o) {
+      st.appendChild(chip(o[1], filter === o[0], function () { var sel = $('odFilter'); sel.value = o[0]; sel.onchange(); }));
+      if (o[0] === 'all') st.appendChild(chip('🏢 Partner', ptOnly, function () { ptOnly = !ptOnly; refilter(); }, 'pt'));
+    });
+    var pms = [['', 'Semua'], ['unpaid', 'Belum bayar'], ['paid', 'Lunas']];
+    if (money) pms.push(['Tunai', 'Tunai'], ['QRIS', 'QRIS'], ['Transfer', 'Transfer']);
+    if (pmFilter === 'Lainnya') pms.push(['Lainnya', 'Lainnya']);
+    pms.forEach(function (o) { pm.appendChild(chip(o[1], pmFilter === o[0], function () { pmFilter = o[0]; refilter(); })); });
+    st.scrollLeft = x1; pm.scrollLeft = x2;
+    var parts = [];
+    if (ptOnly) parts.push('Partner');
+    if (filter !== 'all') parts.push((chipDefs.filter(function (o) { return o[0] === filter; })[0] || ['', filter])[1]);
+    if (pmFilter === 'unpaid') parts.push('Belum bayar'); else if (pmFilter === 'paid') parts.push('Lunas');
+    else if (pmFilter) parts.push('Dibayar ' + pmFilter + ' (' + periodName() + ')');
+    info.classList.toggle('hidden', !parts.length);
+    if (!parts.length) return;
+    info.appendChild(mk('span', '', shown + ' pesanan · ' + parts.join(' · ')));
+    info.appendChild(chip('Reset', false, function () {
+      ptOnly = false; pmFilter = ''; var was = filter; $('odFilter').value = 'all'; filter = 'all';
+      if (was === 'deleted') { page = 0; DC.openOrders(); } else refilter();
+    }));
+  }
+
   function matchPm(o) {
     var key = { Tunai: 'cash', QRIS: 'qris', Transfer: 'transfer' }[pmFilter];
     if (pmFilter === 'unpaid') return o.payment_status !== 'lunas' && o.status !== 'Dibatalkan';
     if (o.payment_status !== 'lunas') return false;
+    if (pmFilter === 'paid') return o.status !== 'Dibatalkan';
+    var p = pmPeriod();   // cara bayar dihitung menurut tanggal bayar pada periode terpilih, sama dengan angka rinciannya
+    if (p) { if (!o.paid_at) return false; var day = witaDay(o.paid_at); if (day < p.from || day > p.to) return false; }
     var parts = o.payment_split;
     if (key) return parts ? parts[key] > 0 : o.payment_method === key;
     return ['cash', 'qris', 'transfer'].indexOf(o.payment_method) < 0 && !parts;
@@ -801,8 +861,7 @@ dcModule('OrdersView', function () {
       var cancelled = o.status === 'Dibatalkan', done = o.status === 'Selesai';
       if (filter === 'active' && (cancelled || done)) return false;
       if (filter === 'unweighed' && !needWeigh(o)) return false;
-      if (filter === 'unpaid' && (cancelled || o.payment_status === 'lunas')) return false;
-      if (filter === 'paid' && (cancelled || o.payment_status !== 'lunas')) return false;
+      if (ptOnly && !o.is_partner) return false;
       if (filter === 'done' && !done) return false;
       if (filter === 'cancelled' && !cancelled) return false;
       if (pmFilter && !matchPm(o)) return false;
@@ -821,6 +880,7 @@ dcModule('OrdersView', function () {
       }
       return new Date(b.created_at) - new Date(a.created_at);
     });
+    renderChips(rows.length);
     var pg = $('odPager'); pg.textContent = '';
     if (!rows.length) { box.appendChild(mk('p', 'muted', filter === 'deleted' ? 'Tidak ada pesanan yang dihapus.' : 'Tidak ada pesanan yang cocok.')); pg.classList.add('hidden'); deadlineAlert(); return; }
     var pages = Math.ceil(rows.length / PER);
@@ -885,7 +945,9 @@ dcModule('OrdersView', function () {
       if (ri) {
         var mm = Math.round(Math.abs(ri.ms) / 60000), hm = p2(Math.floor(mm / 60)) + ':' + p2(mm % 60);
         var ck = mk('div', 'oclock ' + (ri.cls === 'late' ? 'late' : ri.cls));
-        ck.appendChild(mk('span', 'lb', ri.cls === 'late' ? 'TERLAMBAT' : 'SIAP DALAM')); ck.appendChild(mk('span', 'cd', hm));
+        var lb = mk('span', 'lb', ri.cls === 'late' ? 'TERLAMBAT' : 'SIAP DALAM'), rd = new Date(o.ready_at), tz = window.DC_TZ || 'Asia/Makassar';
+        lb.appendChild(mk('small', '', (ri.cls === 'late' ? 'Seharusnya ' : '') + new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(rd) + ' · ' + new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(rd) + ' WITA'));
+        ck.appendChild(lb); ck.appendChild(mk('span', 'cd', hm));
         row.appendChild(ck);
       }
       var cr = o.courier;

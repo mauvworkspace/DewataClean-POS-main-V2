@@ -47,11 +47,11 @@ body { background:#f6f4fb; }
 #v-ord:not(.more) #odPm, #v-ord:not(.more) #odExportBox, #v-ord:not(.more) #odOwnerTools { display:none !important; }
 #v-ord #odExportBox { margin-bottom:10px; }
 /* cari + saring + urutkan satu baris */
-#v-ord .fgrid { grid-template-columns:minmax(0,1fr) auto auto; gap:8px; margin-bottom:6px; }
+#v-ord .fgrid { grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-bottom:6px; }
 #v-ord .fgrid select { width:auto; max-width:200px; }
 #v-ord .fgrid input { padding:11px 14px; }
 @media (max-width:640px) {
-  #v-ord .fgrid { grid-template-columns:1fr 1fr; }
+  #v-ord .fgrid { grid-template-columns:1fr; }
   #v-ord .fgrid input { grid-column:1 / -1; }
   #v-ord .fgrid select { max-width:none; width:100%; font-size:14px; padding:10px 12px; }
 }
