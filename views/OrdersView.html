@@ -173,6 +173,11 @@
   .ov3 .oclock { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0 2px; border-top:1px solid #e5e1f1; }
   .ov3 .oclock .lb { font-size:13px; font-weight:800; letter-spacing:.3px; color:#483d6a; }
   .ov3 .oclock .cd { font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--brand); }
+  .ov3 .oclock .cdw { display:flex; flex-direction:column; align-items:flex-end; line-height:1.1; }
+  .ov3 .oclock .cdw small { font-size:10px; font-weight:600; color:#8a84a3; }
+  .ov3 .oclock.urgent .cd { animation:dcPulse 1s ease-in-out infinite; transform-origin:right center; }
+  @keyframes dcPulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.14); opacity:.7; } }
+  @media (prefers-reduced-motion:reduce) { .ov3 .oclock.urgent .cd { animation:none; } }
   .ov3 .oclock.soon .cd { color:#C2410C; } .ov3 .oclock.late .cd { color:#c0392b; animation:odlBlink 1s ease-in-out infinite; }
   .ov3 .ofoot { border-top:0; padding-top:4px; margin-top:6px; }
   .ov3 .obig { margin-top:12px; }
@@ -522,7 +527,7 @@ dcModule('OrdersView', function () {
   function applyHome(d, keepPage) {
     list = d.orders; reqs = d.requests || []; alerts = d.alerts || [];
     if (!keepPage) page = 0;
-    renderAlerts(); renderCards(d.summary); startTick(); renderList();
+    renderAlerts(); renderCards(d.summary); startTick(); renderList(); checkDsp();
     if (DC.isEditor() && DC.prefetchForm) setTimeout(function () { DC.prefetchForm(true); }, 900);
   }
   // Sinkron otomatis: selama daftar Pesanan terbuka, cek data baru tiap 10 detik dan saat kembali ke tab.
@@ -699,6 +704,27 @@ dcModule('OrdersView', function () {
       blinkT = setInterval(function () { on = !on; document.title = on ? '⚠️ ' + late + ' terlambat!' : TITLE0; if ($('v-ord').classList.contains('hidden')) { clearInterval(blinkT); blinkT = null; document.title = TITLE0; var f2 = document.getElementById('odFloat'); if (f2) f2.remove(); } }, 1200);
     }
   }
+  // Hitung mundur berjalan tiap detik tanpa menggambar ulang daftar. Sisa di bawah 1 jam: berdenyut.
+  function paintClock(cd, ck) {
+    var ms = new Date(cd.getAttribute('data-r')).getTime() - Date.now();
+    var sc = Math.floor(Math.abs(ms) / 1000);
+    cd.textContent = p2(Math.floor(sc / 3600)) + ':' + p2(Math.floor(sc / 60) % 60) + ':' + p2(sc % 60);
+    ck.classList.toggle('late', ms < 0);
+    ck.classList.toggle('soon', ms >= 0 && ms < 7200000);
+    ck.classList.toggle('urgent', ms >= 0 && ms < 3600000);
+  }
+  setInterval(function () {
+    var box = $('v-ord'); if (!box || document.hidden || box.classList.contains('hidden')) return;
+    [].forEach.call(box.querySelectorAll('.cd[data-r]'), function (cd) { paintClock(cd, cd.closest('.oclock')); });
+  }, 1000);
+  // Label titik lokasi hanya relevan bila Dispatch aktif.
+  var dspOn = false;
+  function checkDsp() {
+    call('dispatch.status', {}, { quiet: true }).then(function (r) {
+      if (r && r.ok && !!r.data.enabled !== dspOn) { dspOn = !!r.data.enabled; renderList(); }
+    });
+  }
+
   function startTick() {
     if (nowTick) clearInterval(nowTick);
     nowTick = setInterval(function () {
@@ -943,11 +969,12 @@ dcModule('OrdersView', function () {
       row.classList.add(o.status === 'Selesai' ? 'oc-done' : o.status === 'Dibatalkan' ? 'oc-canc' : ri && ri.cls === 'late' ? 'oc-late' : ri && ri.cls === 'soon' ? 'oc-soon' : (o.is_partner && o.payment_status === 'lunas' ? 'oc-paid' : 'oc-wait'));
       var chips = mk('div', 'ochips');
       if (ri) {
-        var mm = Math.round(Math.abs(ri.ms) / 60000), hm = p2(Math.floor(mm / 60)) + ':' + p2(mm % 60);
         var ck = mk('div', 'oclock ' + (ri.cls === 'late' ? 'late' : ri.cls));
         var lb = mk('span', 'lb', ri.cls === 'late' ? 'TERLAMBAT' : 'SIAP DALAM'), rd = new Date(o.ready_at), tz = window.DC_TZ || 'Asia/Makassar';
         lb.appendChild(mk('small', '', (ri.cls === 'late' ? 'Seharusnya ' : '') + new Intl.DateTimeFormat('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'short' }).format(rd) + ' · ' + new Intl.DateTimeFormat('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(rd) + ' WITA'));
-        ck.appendChild(lb); ck.appendChild(mk('span', 'cd', hm));
+        var cw = mk('span', 'cdw'), cd = mk('span', 'cd', ''); cd.setAttribute('data-r', o.ready_at);
+        cw.appendChild(cd); cw.appendChild(mk('small', '', 'jam : menit : detik'));
+        ck.appendChild(lb); ck.appendChild(cw); paintClock(cd, ck);
         row.appendChild(ck);
       }
       var cr = o.courier;
@@ -962,7 +989,7 @@ dcModule('OrdersView', function () {
         var cpm = o.courier_pay.method;
         chips.appendChild(mk('span', 'cpay ' + cpm, (cpm === 'cash' ? '💵 Kurir terima TUNAI ' : cpm === 'qris' ? '📱 Pelanggan bayar QRIS ' : '🏦 Pelanggan bayar TRANSFER ') + rp(o.courier_pay.amount) + ' · lunasi'));
       }
-      if (o.fulfillment === 'pickup_delivery' && o.loc_ok === false && ['Selesai', 'Dibatalkan'].indexOf(o.status) < 0 && DC.isEditor() && filter !== 'deleted') {
+      if (o.fulfillment === 'pickup_delivery' && o.loc_ok === false && dspOn && ['Selesai', 'Dibatalkan'].indexOf(o.status) < 0 && DC.isEditor() && filter !== 'deleted') {
         var lc = mk('span', 'locchip', '📍 Titik lokasi belum diset');
         lc.onclick = function (ev) { ev.stopPropagation(); DC.askLoc({ order_id: o.order_id, order_code: o.order_code, location: o.location, map_link: o.map_link }).then(function (ch) { if (ch) DC.openOrders('', true); }); };
         chips.appendChild(lc);
