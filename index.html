@@ -59,6 +59,9 @@
   @media (prefers-reduced-motion:reduce) { #dcAiFab::after { animation:none; } }
   #dcNoteFab { position:fixed; right:23px; bottom:20px; z-index:40; width:48px; height:48px; margin:0; padding:0; border-radius:50%; border:1.5px solid #e8c65c; background:#fbdc8a; font-size:22px; line-height:1; box-shadow:0 6px 16px rgba(59,47,99,.28); cursor:pointer; display:flex; align-items:center; justify-content:center; }
   #dcNoteFab.up { bottom:92px; }
+  /* dua tombol melayang: ukuran sama, satu sumbu, jarak rapi */
+  body #dcAiFab, body #dcNoteFab { width:52px; height:52px; right:14px; bottom:16px; }
+  body #dcNoteFab.up { bottom:80px; }
   #dcNoteFab.isi::before { content:''; position:absolute; top:2px; right:2px; width:11px; height:11px; border-radius:50%; background:#c0392b; border:2px solid #fff; }
   #dcNotePad { position:fixed; right:14px; bottom:20px; z-index:60; width:min(340px, calc(100vw - 28px)); background:#fff6cf; border:1.5px solid #e8c65c; border-radius:16px; box-shadow:0 14px 40px rgba(59,47,99,.35); padding:12px; box-sizing:border-box; }
   #dcNotePad .nh { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:800; color:#3b2f63; margin-bottom:8px; }
@@ -131,7 +134,7 @@
   #clk span { font-size:19px; font-weight:700; letter-spacing:.02em; line-height:1; }
   #clk small { font-size:10px; opacity:.85; line-height:1; letter-spacing:.04em; }
   #clk i { font-style:normal; font-size:10px; opacity:.85; line-height:1; }
-  #clk .wita { background:var(--brand); } #clk .wib { background:#321f6c; }
+  #clk .wita { background:var(--brand); } #clk .wib { background:#0f6b63; }
   @media (max-width:480px) {
     #clk { left:6px; bottom:6px; flex-direction:row; gap:4px; }
     #clk div { padding:3px 7px 3px 5px; gap:5px; border-radius:11px; opacity:.93; }
@@ -851,7 +854,7 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
   })();
 
   // ---------- Pembaruan: tiap 5 menit dan saat kembali ke aplikasi, cek apakah ada versi baru ----------
-  var CLIENT_BUILD = '20261223-93';
+  var CLIENT_BUILD = '20261223-94';
   (function () {
     var lastChk = 0;
     async function chk() {
@@ -901,8 +904,8 @@ window.DC_EMOJI_ICON={"✓":"check","📍":"map-pin","📷":"camera","🛵":"bik
 // Memuat semua bagian aplikasi (views/*.html) paralel; tiap file di-cache per versi (?v=) jadi buka kedua kali instan.
 (function () {
   var MODS = ['SettingsView', 'SalesView', 'OrdersView', 'ReceiptView', 'ExportView', 'FeesView', 'LogoView', 'DispatchView', 'AbsenView', 'DevView', 'GajiView', 'CampView', 'LeadView', 'BotView', 'BranchView', 'ScopeView', 'KeuanganView', 'PkView', 'NavView', 'ThemeView', 'ShellView'];
-  var V = window.DC_BUILD || '20261223-93';
-  window.DC_BUILD_ID = '20261223-93';
+  var V = window.DC_BUILD || '20261223-94';
+  window.DC_BUILD_ID = '20261223-94';
   function get(n) {
     return fetch('views/' + n + '.html?v=' + V).then(function (r) { if (!r.ok) throw new Error(n); return r.text(); }).catch(function () { (window.DC_MISSING = window.DC_MISSING || []).push(n); return ''; });
   }
