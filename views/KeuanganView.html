@@ -86,6 +86,7 @@
 dcModule('KeuanganView', function () {
   var DC = window.DC = window.DC || {};
   var ov = mk('div'); ov.id = 'dcKeOv'; var root = mk('div'); root.id = 'dcKe'; ov.appendChild(root); document.body.appendChild(ov);
+  var SHOW_CATS = false;   // pengelompokan kategori (chip, tab Kategori, Anggaran) dimatikan atas permintaan pemilik, 24 Des 2026
   var K = { tab: 'ringkas', per: 'month', from: '', to: '', R: null, E: null, cats: [], canUmum: false, trash: false, cat: '', form: null, msg: '', msgOk: true, delId: '', loading: false };
   function rr() { return DC.realRole ? DC.realRole() : (state.user && state.user.role); }
   function canReport() { return ['owner', 'developer', 'manager'].indexOf(rr()) >= 0; }
@@ -106,6 +107,13 @@ dcModule('KeuanganView', function () {
   function dmy(s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : ''; }
   function close() { ov.classList.remove('on'); }
   function scopeLabel() { return DC.scopeAll && DC.scopeAll() ? 'Semua cabang (gabungan)' : ((DC.bname && DC.curBranch && DC.bname(DC.curBranch())) || 'Cabang saya'); }
+  // Pengeluaran ditampilkan dengan JUDUL (tersimpan di kolom catatan). Kategori tidak ditampilkan lagi.
+  function ttl(x) { var n = String(x.note || '').trim(), m = n.match(/^🔁 Otomatis bulanan(?::\s*(.*))?$/); if (m) return '🔁 ' + (m[1] || x.category); return n || x.category; }
+  function byTitle(rows) {
+    var o = {}, names = {};
+    (rows || []).forEach(function (x) { if (x.is_deleted) return; var t = ttl(x).replace(/^🔁 /, ''), key = t.toLowerCase(); names[key] = names[key] || t; o[key] = (o[key] || 0) + Number(x.amount || 0); });
+    return Object.keys(o).map(function (key) { return [names[key], o[key]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  }
   function dg(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
 
   async function load(quiet) {
@@ -185,8 +193,8 @@ dcModule('KeuanganView', function () {
     bars(m, Object.keys(R.by_method).map(function (k) { return [k, R.by_method[k]]; }).filter(function (x) { return x[1] !== 0; }).concat([]), '');
     if (!m.querySelector('.ln')) m.appendChild(mk('div', 'mut', 'Belum ada pembayaran lunas pada periode ini.'));
     H.appendChild(m);
-    var cats = Object.keys(R.by_category).map(function (k) { return [k, R.by_category[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
-    var e = mk('div', 'card'); e.appendChild(mk('h3', '', 'Pengeluaran per kategori')); if (cats.length) bars(e, cats, 'ex'); else e.appendChild(mk('div', 'mut', 'Belum ada pengeluaran tercatat pada periode ini.')); H.appendChild(e);
+    var cats = byTitle(K.E && K.E.rows);
+    var e = mk('div', 'card'); e.appendChild(mk('h3', '', 'Rincian pengeluaran')); if (cats.length) bars(e, cats, 'ex'); else e.appendChild(mk('div', 'mut', 'Belum ada pengeluaran tercatat pada periode ini.')); H.appendChild(e);
     var pb = R.per_branch || [];
     if (pb.length > 1) {
       var t = mk('div', 'card'); t.appendChild(mk('h3', '', 'Per cabang'));
@@ -214,14 +222,14 @@ dcModule('KeuanganView', function () {
     var sum = [['Laporan Keuangan', 'Dewata Clean'], ['Cakupan', scopeLabel()], ['Periode', rg[0] + ' s/d ' + rg[1]], ['Pemasukan kotor', { v: R.income_gross, s: M }], ['Refund', { v: R.refund, s: M }],
       ['Pemasukan bersih', { v: R.income, s: M }], ['Pengeluaran', { v: R.expense, s: M }], ['Laba (selisih)', { v: R.net, s: M }], ['', ''], ['Pemasukan per metode', '']];
     Object.keys(R.by_method).forEach(function (k) { sum.push(['  ' + k, { v: R.by_method[k], s: M }]); });
-    sum.push(['', ''], ['Pengeluaran per kategori', '']); Object.keys(R.by_category).forEach(function (k) { sum.push(['  ' + k, { v: R.by_category[k], s: M }]); });
+    sum.push(['', ''], ['Rincian pengeluaran', '']); byTitle(er.data.rows).forEach(function (x) { sum.push(['  ' + x[0], { v: x[1], s: M }]); });
     sum.push(['', ''], ['Belum dibayar (semua waktu)', { v: R.unpaid_total, s: M }], ['Setoran kurir menunggu', { v: R.courier_cash_waiting, s: M }]);
     var pc = [['Cabang', 'Pemasukan', 'Pengeluaran', 'Laba']]; (R.per_branch || []).forEach(function (b) { pc.push([b.name, { v: b.income, s: M }, { v: b.expense, s: M }, { v: b.net, s: M }]); });
     var dl = [['Tanggal', 'Pemasukan', 'Pengeluaran', 'Selisih']]; (R.daily || []).forEach(function (d) { dl.push([d.date, { v: d.income, s: M }, { v: d.expense, s: M }, { v: d.income - d.expense, s: M }]); });
-    var ex = [['Tanggal', 'Cabang', 'Kategori', 'Jumlah', 'Metode', 'Catatan', 'Dicatat oleh']]; er.data.rows.forEach(function (e) { ex.push([e.spent_on, e.branch_name, e.category, { v: e.amount, s: M }, e.method, e.note, e.created_by_name]); });
+    var ex = [['Tanggal', 'Cabang', 'Judul', 'Jumlah', 'Metode', 'Dicatat oleh']]; er.data.rows.forEach(function (e) { ex.push([e.spent_on, e.branch_name, ttl(e), { v: e.amount, s: M }, e.method, e.created_by_name]); });
     try {
       var blob = DC.buildXlsx([{ name: 'Ringkasan', header: false, widths: [36, 30], rows: sum }, { name: 'Per cabang', header: true, widths: [30, 16, 16, 16], rows: pc },
-        { name: 'Harian', header: true, widths: [14, 16, 16, 16], rows: dl }, { name: 'Pengeluaran', header: true, widths: [14, 26, 28, 14, 12, 40, 20], rows: ex }]);
+        { name: 'Harian', header: true, widths: [14, 16, 16, 16], rows: dl }, { name: 'Pengeluaran', header: true, widths: [14, 26, 40, 14, 12, 20], rows: ex }]);
       var name = 'laporan-keuangan-' + rg[0] + '-sd-' + rg[1] + '.xlsx'; DC.downloadBlob(blob, name);
       msg.className = 'msg ok'; msg.textContent = 'File ' + name + ' dibuat. Jika tidak terunduh, izinkan unduhan di browser lalu coba lagi.';
     } catch (e) { msg.className = 'msg er'; msg.textContent = 'Gagal membuat file Excel: ' + (e && e.message ? e.message : e); }
@@ -237,8 +245,7 @@ dcModule('KeuanganView', function () {
   function formCard(H) {
     var f = K.form, c = mk('div', 'card'); c.appendChild(mk('h3', '', f.id ? 'Ubah pengeluaran' : 'Catat pengeluaran'));
     c.appendChild(mk('label', '', 'Tanggal')); var d = mk('input'); d.type = 'date'; d.value = f.spent_on; d.max = today(); c.appendChild(d);
-    c.appendChild(mk('label', '', 'Kategori')); var ct = mk('select'); var cl = K.cats.slice(); if (f.category && cl.indexOf(f.category) < 0) cl.push(f.category);
-    cl.forEach(function (x) { var o = mk('option', '', x); o.value = x; if (x === f.category) o.selected = true; ct.appendChild(o); }); c.appendChild(ct);
+    c.appendChild(mk('label', '', 'Judul')); var nt = mk('input'); nt.maxLength = 300; nt.value = f.note || (f.id ? f.category : ''); nt.placeholder = 'mis. listrik Desember'; c.appendChild(nt);
     c.appendChild(mk('label', '', 'Jumlah (Rp)')); var a = mk('input'); a.inputMode = 'numeric'; a.placeholder = 'mis. 150000'; a.value = f.amount ? String(f.amount) : ''; a.oninput = function () { var v = dg(a.value); a.value = v ? Number(v).toLocaleString('id-ID') : ''; }; if (a.value) a.value = Number(a.value).toLocaleString('id-ID'); c.appendChild(a);
     c.appendChild(mk('label', '', 'Dibayar dengan')); var me = mk('select');
     [['tunai', 'Tunai'], ['transfer', 'Transfer'], ['qris', 'QRIS'], ['lainnya', 'Lainnya']].forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; if (x[0] === f.method) o.selected = true; me.appendChild(o); }); c.appendChild(me);
@@ -246,7 +253,6 @@ dcModule('KeuanganView', function () {
     if (canReport() && bo.length) {
       c.appendChild(mk('label', '', 'Untuk cabang')); bs = mk('select'); bo.forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; if (x[0] === f.branch_id) o.selected = true; bs.appendChild(o); }); c.appendChild(bs);
     }
-    c.appendChild(mk('label', '', 'Catatan (opsional)')); var nt = mk('input'); nt.maxLength = 300; nt.value = f.note || ''; nt.placeholder = 'mis. deterjen 5 liter'; c.appendChild(nt);
     c.appendChild(mk('label', '', 'Foto struk (opsional)'));
     var phw = mk('div', 'phw'), phi = mk('input'); phi.type = 'file'; phi.accept = 'image/*'; phi.style.display = 'none';
     var phb = mk('button', 'gh', f.has_photo ? '📷 Ganti foto struk' : '📷 Ambil / pilih foto'); phb.type = 'button'; phb.style.marginTop = '6px'; phb.onclick = function () { phi.click(); };
@@ -260,7 +266,8 @@ dcModule('KeuanganView', function () {
     cn.onclick = function () { K.form = null; paint(); };
     sv.onclick = async function () {
       var amt = Number(dg(a.value) || 0); if (!amt) { m.className = 'msg er'; m.textContent = 'Isi jumlah pengeluaran.'; return; }
-      var q = { spent_on: d.value, category: ct.value, amount: amt, method: me.value, note: nt.value.trim() }; if (f.id) q.expense_id = f.id; if (bs) q.branch_id = bs.value;
+      var title = nt.value.trim(); if (!title) { m.className = 'msg er'; m.textContent = 'Isi judul pengeluaran.'; return; }
+      var q = { spent_on: d.value, category: f.id ? f.category : guessCat(title, K.cats), amount: amt, method: me.value, note: title }; if (f.id) q.expense_id = f.id; if (bs) q.branch_id = bs.value;
       busy(sv, true, 'Menyimpan...'); var r = await call('exp.save', q); busy(sv, false, 'Simpan');
       if (!r.ok) { m.className = 'msg er'; m.textContent = r.error.message; return; }
       var eid = (r.data && r.data.expense && r.data.expense.expense_id) || f.id, pm = '';
@@ -279,17 +286,12 @@ dcModule('KeuanganView', function () {
     }
     if (K.form) formCard(H);
     var kp = mk('div', 'kp'); var d1 = mk('div', 'ex'); d1.appendChild(mk('small', '', K.trash ? 'Di tempat sampah' : 'Total pengeluaran')); d1.appendChild(mk('b', '', K.trash ? E.rows.length + ' catatan' : rp(E.total))); kp.appendChild(d1); H.appendChild(kp);
-    if (!K.trash && K.cats.length) {
-      var ch = mk('div', 'chips'); var all = mk('button', K.cat ? '' : 'act', 'Semua'); all.type = 'button'; all.onclick = function () { K.cat = ''; load(true); }; ch.appendChild(all);
-      Object.keys(E.by_category || {}).sort().forEach(function (k) { var b = mk('button', K.cat === k ? 'act' : '', k + ' · ' + rp(E.by_category[k])); b.type = 'button'; b.onclick = function () { K.cat = K.cat === k ? '' : k; load(true); }; ch.appendChild(b); });
-      H.appendChild(ch);
-    }
     var c = mk('div', 'card'); c.appendChild(mk('h3', '', K.trash ? 'Tempat sampah' : 'Daftar pengeluaran'));
     if (!E.rows.length) c.appendChild(mk('div', 'mut', K.trash ? 'Tempat sampah kosong untuk periode ini.' : 'Belum ada pengeluaran pada periode ini.'));
     var multi = (DC.branchList ? DC.branchList().length : 0) > 1 || (E.rows.some && E.rows.some(function (x) { return !x.branch_id; }));
     E.rows.forEach(function (x) {
-      var it = mk('div', 'ex-i'), h = mk('div', 'ex-h'); h.appendChild(mk('span', '', x.category)); h.appendChild(mk('b', '', rp(x.amount))); it.appendChild(h);
-      it.appendChild(mk('div', 'ex-m', dmy(x.spent_on) + ' · ' + ({ tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', lainnya: 'Lainnya' }[x.method] || x.method) + (multi ? ' · ' + x.branch_name : '') + (x.created_by_name ? ' · ' + x.created_by_name : '') + (x.note ? ' · ' + x.note : '')));
+      var it = mk('div', 'ex-i'), h = mk('div', 'ex-h'); h.appendChild(mk('span', '', ttl(x))); h.appendChild(mk('b', '', rp(x.amount))); it.appendChild(h);
+      it.appendChild(mk('div', 'ex-m', dmy(x.spent_on) + ' · ' + ({ tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', lainnya: 'Lainnya' }[x.method] || x.method) + (multi ? ' · ' + x.branch_name : '') + (x.created_by_name ? ' · ' + x.created_by_name : '')));
       if (x.is_deleted) it.appendChild(mk('div', 'ex-m', 'Dihapus ' + (x.deleted_by_name ? 'oleh ' + x.deleted_by_name : '') + '. Alasan: ' + (x.delete_reason || '-')));
       var ac = mk('div', 'ex-a');
       if (x.has_photo) { var pb = mk('button', 'sm', '🧾 Struk'); pb.type = 'button'; pb.onclick = function () { viewPhoto(x, pb); }; ac.appendChild(pb); }
@@ -326,8 +328,8 @@ dcModule('KeuanganView', function () {
     busy(b, true); var r = await call('exp.photoGet', { expense_id: x.expense_id }, { quiet: true }); busy(b, false, '🧾 Struk');
     if (!r.ok || !r.data.photo) { say((r.error && r.error.message) || 'Foto struk tidak ditemukan.', false); paint(); return; }
     var lb = mk('div', 'lbx'); lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-label', 'Foto struk');
-    var bx = mk('div', 'lbb'); bx.appendChild(mk('div', 'lbt', x.category + ' · ' + rp(x.amount) + ' · ' + dmy(x.spent_on)));
-    var im = mk('img'); im.src = r.data.photo; im.alt = 'Foto struk ' + x.category; bx.appendChild(im);
+    var bx = mk('div', 'lbb'); bx.appendChild(mk('div', 'lbt', ttl(x) + ' · ' + rp(x.amount) + ' · ' + dmy(x.spent_on)));
+    var im = mk('img'); im.src = r.data.photo; im.alt = 'Foto struk ' + ttl(x); bx.appendChild(im);
     var cl = mk('button', 'gh', 'Tutup'); cl.type = 'button'; cl.onclick = function () { lb.remove(); }; bx.appendChild(cl);
     lb.appendChild(bx); lb.onclick = function (e) { if (e.target === lb) lb.remove(); }; document.body.appendChild(lb);
   }
@@ -349,11 +351,12 @@ dcModule('KeuanganView', function () {
     if (!K.B) { H.appendChild(mk('p', 'mut', 'Memuat…')); loadRA().then(paint); return; }
     if (K.msg) H.appendChild(mk('div', 'msg ' + (K.msgOk ? 'ok' : 'er'), K.msg));
     var def = DC.scopeAll && DC.scopeAll() ? (DC.myBranch ? DC.myBranch() : '') : (DC.curBranch ? DC.curBranch() : '');
-    // anggaran
+    // anggaran per kategori: disembunyikan sejak pengelompokan kategori dihapus (data & server tetap ada; ubah ke true untuk memunculkan)
+    var multi = (DC.branchList ? DC.branchList().length : 0) > 1;
+    if (SHOW_CATS) {
     var c = mk('div', 'card'); c.appendChild(mk('h3', '', 'Anggaran bulan ' + K.B.month.slice(5) + '/' + K.B.month.slice(0, 4)));
     c.appendChild(mk('div', 'ex-m', 'Batas belanja per kategori per cabang. Bar menjadi oranye di atas 80% dan merah bila terlewati.'));
     if (!K.B.items.length) c.appendChild(mk('div', 'mut', 'Belum ada anggaran.'));
-    var multi = (DC.branchList ? DC.branchList().length : 0) > 1;
     K.B.items.forEach(function (b) {
       var it = mk('div', 'bg-i'), h = mk('div', 'ex-h'); h.appendChild(mk('span', '', b.category + (multi ? ' · ' + b.branch_name : ''))); h.appendChild(mk('b', b.pct > 100 ? 'ov' : '', b.pct + '%')); it.appendChild(h);
       var bar = mk('div', 'bgb'), fi = mk('i', b.pct > 100 ? 'r' : (b.pct >= 80 ? 'o' : '')); fi.style.width = Math.min(100, b.pct) + '%'; bar.appendChild(fi); it.appendChild(bar);
@@ -376,33 +379,34 @@ dcModule('KeuanganView', function () {
       fw.appendChild(sv); fw.appendChild(cn); fw.appendChild(m); c.appendChild(fw);
     }
     H.appendChild(c);
+    }
     // pengeluaran rutin
     var r2 = mk('div', 'card'); r2.appendChild(mk('h3', '', 'Pengeluaran rutin bulanan'));
     r2.appendChild(mk('div', 'ex-m', 'Dicatat otomatis setiap bulan pada tanggal yang dipilih (mis. sewa, internet, gaji tetap). Bila tanggal bulan ini sudah lewat, mulai bulan depan.'));
     if (!K.RC.length) r2.appendChild(mk('div', 'mut', 'Belum ada pengeluaran rutin.'));
     K.RC.forEach(function (x) {
-      var it = mk('div', 'ex-i'), h = mk('div', 'ex-h'); h.appendChild(mk('span', '', x.category + (x.active ? '' : ' (berhenti)'))); h.appendChild(mk('b', '', rp(x.amount))); it.appendChild(h);
-      it.appendChild(mk('div', 'ex-m', 'Tiap tanggal ' + x.day + ' · ' + ({ tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', lainnya: 'Lainnya' }[x.method] || x.method) + (multi || !x.branch_id ? ' · ' + x.branch_name : '') + (x.note ? ' · ' + x.note : '') + (x.last_run ? ' · terakhir ' + x.last_run.slice(5) + '/' + x.last_run.slice(0, 4) : '')));
+      var it = mk('div', 'ex-i'), h = mk('div', 'ex-h'); h.appendChild(mk('span', '', (x.note || x.category) + (x.active ? '' : ' (berhenti)'))); h.appendChild(mk('b', '', rp(x.amount))); it.appendChild(h);
+      it.appendChild(mk('div', 'ex-m', 'Tiap tanggal ' + x.day + ' · ' + ({ tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', lainnya: 'Lainnya' }[x.method] || x.method) + (multi || !x.branch_id ? ' · ' + x.branch_name : '') + (x.last_run ? ' · terakhir ' + x.last_run.slice(5) + '/' + x.last_run.slice(0, 4) : '')));
       var ac = mk('div', 'ex-a'), eb = mk('button', 'sm', 'Ubah'); eb.type = 'button'; eb.onclick = function () { K.rf = Object.assign({}, x); paint(); }; ac.appendChild(eb);
       var pb = mk('button', 'sm', x.active ? 'Hentikan' : 'Aktifkan'); pb.type = 'button'; pb.onclick = async function () { busy(pb, true); var r = await call('exp.recSave', Object.assign({}, x, { active: !x.active })); if (r.ok) { K.RC = r.data.items; say(x.active ? '✓ Dihentikan.' : '✓ Diaktifkan.'); } else say(r.error.message, false); paint(); }; ac.appendChild(pb);
-      var db = mk('button', 'dg', 'Hapus'); db.type = 'button'; db.onclick = async function () { if (!confirm('Hapus pengeluaran rutin ' + x.category + '? Catatan yang sudah tercatat tetap ada.')) return; busy(db, true); var r = await call('exp.recDelete', { rec_id: x.rec_id }); if (r.ok) { K.RC = r.data.items; say('✓ Dihapus.'); } else say(r.error.message, false); paint(); }; ac.appendChild(db);
+      var db = mk('button', 'dg', 'Hapus'); db.type = 'button'; db.onclick = async function () { if (!confirm('Hapus pengeluaran rutin ' + (x.note || x.category) + '? Catatan yang sudah tercatat tetap ada.')) return; busy(db, true); var r = await call('exp.recDelete', { rec_id: x.rec_id }); if (r.ok) { K.RC = r.data.items; say('✓ Dihapus.'); } else say(r.error.message, false); paint(); }; ac.appendChild(db);
       it.appendChild(ac); r2.appendChild(it);
     });
     if (!K.rf) { var ar = mk('button', 'gh', '+ Tambah pengeluaran rutin'); ar.type = 'button'; ar.onclick = function () { K.rf = { rec_id: '', branch_id: def, category: K.cats[0] || '', amount: 0, method: 'transfer', note: '', day: 1, active: true }; paint(); }; r2.appendChild(ar); }
     else {
       var g = K.rf, fw2 = mk('div', 'frm');
       fw2.appendChild(mk('label', '', 'Cabang')); var bs2 = brSelect(g.branch_id, true); fw2.appendChild(bs2);
-      fw2.appendChild(mk('label', '', 'Kategori')); var ct2 = catSelect(g.category); fw2.appendChild(ct2);
+      fw2.appendChild(mk('label', '', 'Judul')); var nt = mk('input'); nt.maxLength = 200; nt.value = g.note || (g.rec_id ? g.category : ''); nt.placeholder = 'mis. sewa ruko'; fw2.appendChild(nt);
       fw2.appendChild(mk('label', '', 'Jumlah (Rp)')); var am2 = money(mk('input')); am2.placeholder = 'mis. 2000000'; if (g.amount) am2.value = Number(g.amount).toLocaleString('id-ID'); fw2.appendChild(am2);
       var rw = mk('div', 'row'), w1 = mk('div'), w2 = mk('div');
       w1.appendChild(mk('label', '', 'Tanggal tiap bulan')); var dy = mk('select'); for (var i = 1; i <= 28; i++) { var o = mk('option', '', String(i)); o.value = i; if (i === Number(g.day)) o.selected = true; dy.appendChild(o); } w1.appendChild(dy);
       w2.appendChild(mk('label', '', 'Dibayar dengan')); var me = mk('select'); [['tunai', 'Tunai'], ['transfer', 'Transfer'], ['qris', 'QRIS'], ['lainnya', 'Lainnya']].forEach(function (x) { var o = mk('option', '', x[1]); o.value = x[0]; if (x[0] === g.method) o.selected = true; me.appendChild(o); }); w2.appendChild(me);
       rw.appendChild(w1); rw.appendChild(w2); fw2.appendChild(rw);
-      fw2.appendChild(mk('label', '', 'Catatan (opsional)')); var nt = mk('input'); nt.maxLength = 200; nt.value = g.note || ''; nt.placeholder = 'mis. sewa ruko'; fw2.appendChild(nt);
       var m2 = mk('div', 'msg'), sv2 = mk('button', 'sv', 'Simpan'); sv2.type = 'button'; var cn2 = mk('button', 'gh', 'Batal'); cn2.type = 'button'; cn2.style.marginLeft = '8px';
       cn2.onclick = function () { K.rf = null; paint(); };
       sv2.onclick = async function () { var a = Number(dg(am2.value) || 0); if (!a) { m2.className = 'msg er'; m2.textContent = 'Isi jumlah.'; return; }
-        busy(sv2, true, 'Menyimpan...'); var r = await call('exp.recSave', { rec_id: g.rec_id, branch_id: bs2.value, category: ct2.value, amount: a, method: me.value, note: nt.value.trim(), day: dy.value, active: g.active !== false }); busy(sv2, false, 'Simpan');
+        var title = nt.value.trim(); if (!title) { m2.className = 'msg er'; m2.textContent = 'Isi judul.'; return; }
+        busy(sv2, true, 'Menyimpan...'); var r = await call('exp.recSave', { rec_id: g.rec_id, branch_id: bs2.value, category: g.rec_id ? g.category : guessCat(title, K.cats), amount: a, method: me.value, note: title, day: dy.value, active: g.active !== false }); busy(sv2, false, 'Simpan');
         if (!r.ok) { m2.className = 'msg er'; m2.textContent = r.error.message; return; }
         K.RC = r.data.items; K.rf = null; say('✓ Pengeluaran rutin tersimpan.' + (r.data.ran ? ' ' + r.data.ran + ' dicatat untuk bulan ini.' : '')); paint(); };
       fw2.appendChild(sv2); fw2.appendChild(cn2); fw2.appendChild(m2); r2.appendChild(fw2);
@@ -430,10 +434,10 @@ dcModule('KeuanganView', function () {
     var tabs = [];
     if (canReport()) tabs.push(['ringkas', '📊 Ringkasan', tabRingkas]);
     tabs.push(['exp', '🧾 Pengeluaran', tabExp]);
-    if (canReport()) tabs.push(['ra', '🎯 Anggaran', tabRA]);
-    if (isTop()) tabs.push(['kat', '🏷️ Kategori', tabKat]);
+    if (canReport()) tabs.push(['ra', SHOW_CATS ? '🎯 Anggaran' : '🔁 Rutin', tabRA]);
+    if (isTop() && SHOW_CATS) tabs.push(['kat', '🏷️ Kategori', tabKat]);
     if (!tabs.some(function (t) { return t[0] === K.tab; })) K.tab = tabs[0][0];
-    if (tabs.length > 1) { var tb = mk('div', 'tabs'); tabs.forEach(function (t) { var b = mk('button', K.tab === t[0] ? 'act' : '', t[1]); b.type = 'button'; b.onclick = function () { K.tab = t[0]; K.msg = ''; K.form = null; K.delId = ''; paint(); ov.scrollTop = 0; }; tb.appendChild(b); }); root.appendChild(tb); }
+    if (tabs.length > 1) { var tb = mk('div', 'tabs'); tabs.forEach(function (t) { var b = mk('button', K.tab === t[0] ? 'act' : '', t[1]); b.type = 'button'; b.onclick = function () { K.tab = t[0]; K.msg = ''; K.form = null; K.delId = ''; ov.scrollTop = 0; if (K.trash) { K.trash = false; load(true); } else paint(); }; tb.appendChild(b); }); root.appendChild(tb); }
     var H = mk('div'); root.appendChild(H);
     tabs.filter(function (t) { return t[0] === K.tab; })[0][2](H);
     ov.scrollTop = keep;
