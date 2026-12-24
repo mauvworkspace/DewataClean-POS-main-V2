@@ -251,6 +251,7 @@
       <h2>Pesanan</h2>
       <div class="acts" style="margin:0">
         <button id="btnOdMenu" class="sm">Menu</button>
+        <button id="btnOdExp" class="sm hidden">Pengeluaran Outlet</button>
         <button id="btnOdNew" class="sm cta hidden">+ Pesanan Baru</button>
       </div>
     </div>
@@ -436,6 +437,7 @@ dcModule('OrdersView', function () {
   bOrd.onclick = function () { DC.openOrders(); };
   $('btnOdMenu').onclick = function () { goHome(); };
   $('btnOdNew').onclick = function () { DC.openNewOrder(null); };
+  $('btnOdExp').onclick = function () { DC.openOutletExp(); };
   $('btnOdDBack').onclick = function () { closeDetail(); };
 
   // Detail pesanan tampil sebagai popup di atas daftar (tanpa pindah halaman), dengan transisi halus.
@@ -564,6 +566,7 @@ dcModule('OrdersView', function () {
     buildFilter();
     $('odMsg').textContent = msg || '';
     $('btnOdNew').classList.toggle('hidden', !DC.isEditor());
+    $('btnOdExp').classList.toggle('hidden', !DC.isEditor() || !DC.openOutletExp);
     $('odExportBox').classList.toggle('hidden', !DC.isOwner());
     $('odOwnerTools').classList.toggle('hidden', !DC.isOwner());
     var q = homeQuery();

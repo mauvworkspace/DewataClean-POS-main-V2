@@ -97,6 +97,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #v-ord .rngbar .rdates input[type=date] { max-width:none; width:100%; font-size:13px; padding:8px 6px; }
   #v-ord .rngbar .rdates button { grid-column:1 / -1; padding:8px; }
 }
+/* layar HP: tombol Pengeluaran Outlet + Pesanan Baru turun ke baris sendiri, lebarnya dibagi dua */
+@media (max-width:560px) {
+  #v-ord > .bar { flex-wrap:wrap; }
+  #v-ord > .bar .acts { width:100%; margin-left:0; }
+  #v-ord > .bar .acts button, #v-ord > .bar .acts button.cta { flex:1 1 0; min-width:0; padding:10px 8px; font-size:14px; }
+  #v-ord > .bar .acts button.hidden { display:none; }
+}
 </style>
 <script>
 dcModule('ThemeView', function () {
