@@ -43,7 +43,7 @@
 dcModule('BotView', function () {
   var ov = mk('div'); ov.id = 'dcBtOv'; var root = mk('div'); root.id = 'dcBt'; ov.appendChild(root); document.body.appendChild(ov);
   var S = { cfg: null, log: [], msg: '', msgOk: true, dirty: false };
-  var STL = { diterima: 'Diterima', dibalas: 'Dibalas', serah_manusia: 'Serah ke manusia', gagal: 'Gagal', dilewati: 'Dilewati (bot mati)', admin: 'Dibalas admin' };
+  var STL = { diterima: 'Diterima', dibalas: 'Dibalas', serah_manusia: 'Dibalas + tim dikabari', gagal: 'Gagal', dilewati: 'Dilewati (bot mati)', admin: 'Dibalas admin' };
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var FIELDS = [
     ['bot_name', 'Nama yang dipakai', 'line', 'Nama bisnis/admin yang tampil di percakapan.'],
@@ -52,7 +52,8 @@ dcModule('BotView', function () {
     ['bot_hours', 'Jam buka', 'area', ''],
     ['bot_prices', 'Daftar harga', 'area', 'Bot hanya boleh menyebut harga yang tertulis di sini. Tidak boleh mengarang.'],
     ['bot_faq', 'Pertanyaan umum (FAQ)', 'area', 'Satu per baris: pertanyaan lalu jawabannya.'],
-    ['bot_handover', 'Teks saat serah ke manusia', 'area', 'Cadangan bila tidak yakin atau pelanggan minta bicara dengan tim (biasanya balasan serah dibuat dalam bahasa pelanggan).']
+    ['bot_flow', 'Alur dan contoh kalimat', 'area', 'Urutan melayani pelanggan, formulir, dan contoh gaya kalimat.'],
+    ['bot_handover', 'Teks cadangan saat perlu tanya tim', 'area', 'Hanya dipakai bila AI sedang gagal menjawab.']
   ];
   function isOwner() { return !!(state.user && state.user.role === 'owner'); }
   function close() { ov.classList.remove('on'); }
@@ -91,17 +92,19 @@ dcModule('BotView', function () {
     var tes = S.cfg.bot_test_only !== '0', ts = mk('button', 'sv', tes ? 'Mode tes: MENYALA (hanya nomor tes)' : 'Mode tes: MATI (membalas SEMUA pelanggan)'); ts.type = 'button'; ts.style.marginTop = '8px'; ts.style.display = 'block';
     ts.disabled = !isOwner(); ts.onclick = function () { if (tes && !confirm('Matikan mode tes? Bot akan membalas SEMUA pelanggan.')) return; save({ bot_test_only: tes ? '0' : '1' }); };
     c0.appendChild(ts);
+    var tgOn = S.cfg.bot_tg !== '0', tg = mk('button', 'sv', 'Kabar Telegram: ' + (tgOn ? 'MENYALA' : 'MATI')); tg.type = 'button'; tg.style.marginTop = '8px'; tg.style.display = 'block'; tg.disabled = !isOwner(); tg.onclick = function () { save({ bot_tg: tgOn ? '0' : '1' }); };
+    c0.appendChild(tg); c0.appendChild(mk('div', 'sub', 'Khusus chatbot, terpisah dari saklar Telegram umum. Hanya untuk owner/admin yang Telegramnya terhubung.'));
     var tin = {};
-    [['bot_test_numbers', 'Nomor tes', 'Nomor WA pribadi untuk mencoba, pisahkan dengan koma. Bukan nomor bisnisnya.', 'mis. 0812xxxxxxx'], ['bot_wait_sec', 'Jeda sebelum membalas (detik, maks 100)', 'Kalau admin membalas duluan dalam jeda ini, bot diam.', ''], ['bot_pause_min', 'Bot diam setelah admin membalas (menit)', 'Berlaku juga setelah bot menyerahkan chat ke tim.', '']].forEach(function (f) {
-      c0.appendChild(mk('label', '', f[1])); c0.appendChild(mk('div', 'sub', f[2])); var i = mk('input'); i.value = S.cfg[f[0]] || ''; i.placeholder = f[3]; i.disabled = !isOwner(); if (f[0] !== 'bot_test_numbers') i.inputMode = 'numeric'; tin[f[0]] = i; c0.appendChild(i); });
-    if (isOwner()) { var tb = mk('button', 'sv', 'Simpan pengaturan tes'); tb.type = 'button'; tb.style.marginTop = '12px'; tb.onclick = function () { var p = {}; Object.keys(tin).forEach(function (k) { p[k] = tin[k].value; }); save(p); }; c0.appendChild(tb); }
+    [['bot_test_numbers', 'Nomor tes', 'Nomor WA pribadi untuk mencoba, pisahkan dengan koma. Bukan nomor bisnisnya.', 'mis. 0812xxxxxxx'], ['bot_skip_numbers', 'Nomor yang diabaikan', 'Nomor kurir, mitra, dan orang dalam. Tidak dibalas dan tidak dicatat bot.', 'pisahkan dengan koma'], ['bot_wait_first', 'Chat pertama: tunggu admin (detik)', 'Kalau admin membalas duluan, bot diam.', ''], ['bot_wait_next', 'Chat berikutnya: tunggu admin (detik)', 'Dihitung dari pesan terakhir pelanggan.', '']].forEach(function (f) {
+      c0.appendChild(mk('label', '', f[1])); c0.appendChild(mk('div', 'sub', f[2])); var i = mk('input'); i.value = S.cfg[f[0]] || ''; i.placeholder = f[3]; i.disabled = !isOwner(); if (f[0].indexOf('numbers') < 0) i.inputMode = 'numeric'; tin[f[0]] = i; c0.appendChild(i); });
+    if (isOwner()) { var tb = mk('button', 'sv', 'Simpan pengaturan'); tb.type = 'button'; tb.style.marginTop = '12px'; tb.onclick = function () { var p = {}; Object.keys(tin).forEach(function (k) { p[k] = tin[k].value; }); save(p); }; c0.appendChild(tb); }
     c0.appendChild(mk('div', 'msg ' + (S.msg ? (S.msgOk ? 'ok' : 'er') : ''), S.msg || ''));
     root.appendChild(c0);
     var c1 = card('Isi bot', isOwner() ? 'Hanya owner yang bisa mengubah.' : 'Hanya owner yang bisa mengubah; kamu bisa melihat.'); var inputs = {};
     FIELDS.forEach(function (f) {
       c1.appendChild(mk('label', '', f[1])); if (f[3]) c1.appendChild(mk('div', 'sub', f[3]));
       var i = document.createElement(f[2] === 'area' ? 'textarea' : 'input'); i.value = S.cfg[f[0]] || ''; i.disabled = !isOwner();
-      if (f[2] === 'area') i.style.minHeight = (f[0] === 'bot_prices' || f[0] === 'bot_faq') ? '120px' : '64px';
+      if (f[2] === 'area') i.style.minHeight = (f[0] === 'bot_prices' || f[0] === 'bot_faq' || f[0] === 'bot_flow') ? '120px' : '64px';
       inputs[f[0]] = i; c1.appendChild(i);
     });
     if (isOwner()) {
@@ -111,7 +114,7 @@ dcModule('BotView', function () {
     }
     c1.appendChild(mk('div', 'msg ' + (S.msg ? (S.msgOk ? 'ok' : 'er') : ''), S.msg || '')); root.appendChild(c1);
     var c2 = card('Aturan bot (tetap, tidak bisa diubah dari sini)');
-    ['Hanya membahas urusan laundry: harga, jam buka, jemput, status nota. Bukan asisten umum.', 'Tidak boleh mengarang harga atau status; kalau tidak yakin, serah ke manusia.', 'Membalas dengan bahasa yang dipakai pelanggan, gaya manusiawi. Tidak menyebut dirinya mesin kecuali ditanya langsung; bila ditanya, menjawab jujur.'].forEach(function (t) { c2.appendChild(mk('div', 'mut', '• ' + t)); });
+    ['Membalas hanya saat pelanggan belum pesan dan admin belum menjawab. Saat laundry sudah di outlet (status Diterima Outlet ke atas), bot diam dan hanya memantau.', 'Hasil pantauan masuk ke menu Chat masuk. Bila perlu tim, admin dan owner dikabari lewat Telegram.', 'Hanya membahas laundry. Tidak boleh mengarang harga atau status; kalau tidak tahu, bilang ditanyakan dulu ke tim.', 'Membalas dengan bahasa yang dipakai pelanggan, gaya manusiawi. Tidak menyebut dirinya mesin kecuali ditanya langsung; bila ditanya, menjawab jujur.'].forEach(function (t) { c2.appendChild(mk('div', 'mut', '• ' + t)); });
     root.appendChild(c2);
     var c3 = card('Log pesan terakhir', 'Kosong sampai bot disambungkan.');
     if (!S.log.length) c3.appendChild(mk('div', 'mut', 'Belum ada pesan.'));
